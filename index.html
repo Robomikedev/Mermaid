@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>mermaid</title>
+  <title>Mermaid</title>
 
   <!-- Fonts: Space Grotesk & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous" />
 
-  <!-- KaTeX for Math Rendering -->
+  <!-- KaTeX for Optional Math Rendering -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 
-  <!-- html-to-image for PNG Export -->
+  <!-- html-to-image for High-DPI PNG Export -->
   <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js" crossorigin="anonymous"></script>
 
   <!-- Tailwind CSS -->
@@ -28,16 +28,20 @@
             mono: ['"JetBrains Mono"', 'monospace'],
           },
           colors: {
-            canvas: '#FAF8F3',
-            stoneSoft: '#F3EFE6',
-            ink: '#262626',
-            butter: '#FEF3C7',
-            sage: '#D1FAE5',
-            sky: '#DBEAFE',
-            blush: '#FCE7F3',
-            lavender: '#EDE9FE',
-            peach: '#FFEDD5',
-            coral: '#FEE2E2',
+            canvas: 'var(--bg-canvas)',
+            stoneSoft: 'var(--bg-panel)',
+            surface: 'var(--bg-surface)',
+            hoverBg: 'var(--bg-hover)',
+            ink: 'var(--ink)',
+            muted: 'var(--ink-muted)',
+            line: 'var(--border)',
+            butter: 'var(--ui-butter)',
+            sage: 'var(--ui-sage)',
+            sky: 'var(--ui-sky)',
+            blush: 'var(--ui-blush)',
+            lavender: 'var(--ui-lavender)',
+            peach: 'var(--ui-peach)',
+            coral: 'var(--ui-coral)',
           }
         }
       }
@@ -45,34 +49,79 @@
   </script>
 
   <style>
+    :root {
+      --bg-canvas: #FAF8F3;
+      --bg-panel: #F3EFE6;
+      --bg-surface: #FFFFFF;
+      --bg-hover: #EAE5DA;
+      --ink: #262626;
+      --ink-muted: #5C5C5C;
+      --border: #262626;
+      --dot: #C8C4B8;
+      --pill-bg: #FAF8F3;
+      --textarea-bg: rgba(255, 255, 255, 0.94);
+      --toast-bg: #262626;
+      --toast-ink: #FAF8F3;
+      --ui-butter: #FEF3C7;
+      --ui-sage: #D1FAE5;
+      --ui-sky: #DBEAFE;
+      --ui-blush: #FCE7F3;
+      --ui-lavender: #EDE9FE;
+      --ui-peach: #FFEDD5;
+      --ui-coral: #FEE2E2;
+    }
+
+    /* Clean neutral grayscale dark mode */
+    html.dark {
+      --bg-canvas: #121212;
+      --bg-panel: #191919;
+      --bg-surface: #212121;
+      --bg-hover: #2E2E2E;
+      --ink: #E8E8E8;
+      --ink-muted: #9E9E9E;
+      --border: #4D4D4D;
+      --dot: #2E2E2E;
+      --pill-bg: #1E1E1E;
+      --textarea-bg: rgba(26, 26, 26, 0.96);
+      --toast-bg: #E8E8E8;
+      --toast-ink: #121212;
+      --ui-butter: #363120;
+      --ui-sage: #1E3026;
+      --ui-sky: #2B2B2B;
+      --ui-blush: #34242C;
+      --ui-lavender: #2C2733;
+      --ui-peach: #35291E;
+      --ui-coral: #382222;
+    }
+
     *, *::before, *::after {
       box-shadow: none !important;
     }
 
     body {
-      background-color: #FAF8F3;
-      color: #262626;
+      background-color: var(--bg-canvas);
+      color: var(--ink);
       font-family: 'Space Grotesk', sans-serif;
       overflow: hidden;
     }
 
     .dot-grid {
-      background-color: #FAF8F3;
-      background-image: radial-gradient(#C8C4B8 1px, transparent 1px);
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
       background-size: 20px 20px;
     }
 
     .nb-btn {
-      border: 1px solid #262626;
+      border: 1px solid var(--border);
       border-radius: 3px;
       transition: background-color 0.1s ease, transform 0.06s ease;
     }
-    .nb-btn:hover { background-color: #F3EFE6; }
+    .nb-btn:hover { background-color: var(--bg-hover); }
     .nb-btn:active { transform: translateY(1px); }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #F3EFE6; }
-    ::-webkit-scrollbar-thumb { background: #262626; }
+    ::-webkit-scrollbar-track { background: var(--bg-panel); }
+    ::-webkit-scrollbar-thumb { background: var(--border); }
 
     /* Nodes */
     .flow-node {
@@ -85,7 +134,7 @@
     .flow-node.editing { cursor: text; }
 
     .flow-node.selected .node-outline {
-      outline: 2px dashed #262626;
+      outline: 2px dashed var(--ink);
       outline-offset: 4px;
     }
     .flow-node.trace-active .shape-svg path,
@@ -93,9 +142,9 @@
     .flow-node.trace-active .shape-svg polygon,
     .flow-node.trace-active .shape-svg ellipse {
       stroke-width: 3px !important;
-      fill: #FEF3C7 !important;
+      fill: var(--ui-butter) !important;
     }
-    .flow-node.trace-dimmed { opacity: 0.32; }
+    .flow-node.trace-dimmed { opacity: 0.3; }
 
     /* Connection Ports */
     .node-port {
@@ -103,8 +152,8 @@
       width: 11px;
       height: 11px;
       border-radius: 9999px;
-      background: #FFFFFF;
-      border: 1.5px solid #262626;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--ink);
       opacity: 0;
       transition: opacity 0.12s ease, transform 0.1s ease, background-color 0.1s ease;
       cursor: crosshair;
@@ -117,7 +166,7 @@
       opacity: 1;
     }
     .node-port:hover {
-      background: #FEF3C7;
+      background: var(--ui-butter);
       transform: translate(-50%, -50%) scale(1.3);
     }
 
@@ -128,15 +177,15 @@
       bottom: -5px;
       width: 10px;
       height: 10px;
-      background: #262626;
-      border: 1px solid #FAF8F3;
+      background: var(--ink);
+      border: 1px solid var(--bg-canvas);
       cursor: nwse-resize;
       display: none;
       z-index: 30;
     }
     .flow-node.selected:not(.editing) .resize-handle { display: block; }
 
-    /* Edge interaction */
+    /* Edges */
     .edge-hit {
       fill: none;
       stroke: transparent;
@@ -146,7 +195,7 @@
     }
     .edge-path {
       fill: none;
-      stroke: #262626;
+      stroke: var(--ink);
       stroke-width: 1.75px;
       pointer-events: none;
       transition: stroke-width 0.1s ease;
@@ -158,8 +207,9 @@
     .edge-label-pill {
       position: absolute;
       transform: translate(-50%, -50%);
-      background: #FAF8F3;
-      border: 1px solid #262626;
+      background: var(--pill-bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
       border-radius: 2px;
       padding: 1px 6px;
       font-size: 11px;
@@ -170,12 +220,12 @@
       z-index: 15;
     }
     .edge-label-pill.selected {
-      background: #FEF3C7;
-      outline: 1.5px dashed #262626;
+      background: var(--ui-butter);
+      outline: 1.5px dashed var(--ink);
       outline-offset: 2px;
     }
 
-    /* KaTeX sizing inside shapes */
+    /* KaTeX sizing */
     .node-content .katex { font-size: 1.05em; }
     .node-content .katex-display { margin: 0.15em 0; }
     .edge-label-pill .katex { font-size: 1em; }
@@ -183,8 +233,9 @@
     .inline-textarea {
       width: 100%;
       height: 100%;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid #262626;
+      background: var(--textarea-bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
       border-radius: 2px;
       padding: 4px 6px;
       font-family: 'JetBrains Mono', monospace;
@@ -195,33 +246,38 @@
       outline: none;
       user-select: text;
     }
+
+    select, input, textarea {
+      color: var(--ink);
+    }
+    select option {
+      background-color: var(--bg-surface);
+      color: var(--ink);
+    }
   </style>
 </head>
 <body class="h-screen w-screen flex flex-col bg-canvas text-ink select-none">
 
   <!-- TOP HEADER BAR -->
-  <header class="h-13 py-2 bg-white border-b border-ink flex items-center justify-between px-3 gap-2 shrink-0 z-30">
+  <header class="py-2 bg-surface border-b border-line flex items-center justify-between px-3 gap-2 shrink-0 z-30">
     <div class="flex items-center gap-2 min-w-0">
-      <button id="btn-toggle-sidebar" title="Toggle Left Panel" class="nb-btn p-1.5 bg-white flex items-center justify-center">
+      <button id="btn-toggle-sidebar" title="Toggle Left Panel" class="nb-btn p-1.5 bg-surface flex items-center justify-center">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
-      <div class="flex items-center gap-1.5 pr-2 border-r border-ink">
-        <div class="w-6 h-6 bg-butter border border-ink rounded-[2px] flex items-center justify-center font-mono text-xs font-bold">M</div>
-        <span class="font-bold tracking-tight text-sm">mermaid</span>
-      </div>
-      <input id="diagram-title-input" type="text" value="Spur Gear Formula Selector"
-        class="font-semibold text-sm bg-transparent border border-transparent hover:border-ink focus:border-ink focus:bg-canvas px-2 py-1 rounded-[2px] outline-none w-36 sm:w-56 truncate select-text"
+      <span class="font-bold tracking-tight text-sm pr-2.5 border-r border-line">Mermaid</span>
+      <input id="diagram-title-input" type="text" value="Simple Flowchart"
+        class="font-semibold text-sm bg-transparent border border-transparent hover:border-line focus:border-line focus:bg-canvas px-2 py-1 rounded-[2px] outline-none w-36 sm:w-56 truncate select-text"
         placeholder="Untitled Diagram" />
-      <span id="save-status-badge" class="hidden md:inline-block text-[11px] font-mono px-2 py-0.5 bg-sage border border-ink rounded-[2px]">Saved</span>
+      <span id="save-status-badge" class="hidden md:inline-block text-[11px] font-mono px-2 py-0.5 bg-sage border border-line rounded-[2px]">Saved</span>
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
-      <button id="btn-undo" class="nb-btn px-2 py-1 text-xs font-mono bg-white" title="Undo (Ctrl+Z)">↶</button>
-      <button id="btn-redo" class="nb-btn px-2 py-1 text-xs font-mono bg-white" title="Redo (Ctrl+Y)">↷</button>
+      <button id="btn-undo" class="nb-btn px-2 py-1 text-xs font-mono bg-surface" title="Undo (Ctrl+Z)">↶</button>
+      <button id="btn-redo" class="nb-btn px-2 py-1 text-xs font-mono bg-surface" title="Redo (Ctrl+Y)">↷</button>
 
       <button id="btn-snap-grid" class="nb-btn px-2 py-1 text-xs font-mono bg-stoneSoft" title="Toggle Snap to Grid">Grid: On</button>
-      <button id="btn-auto-layout" class="nb-btn px-2.5 py-1 text-xs font-medium bg-white hidden sm:inline-flex items-center gap-1" title="Auto-Arrange Nodes">Auto-Layout</button>
-      <button id="btn-legend" class="nb-btn px-2.5 py-1 text-xs font-medium bg-lavender" title="Shape Meanings Legend">Legend</button>
+      <button id="btn-auto-layout" class="nb-btn px-2.5 py-1 text-xs font-medium bg-surface hidden sm:inline-flex items-center gap-1" title="Auto-Arrange Nodes">Auto-Layout</button>
+      <button id="btn-theme" class="nb-btn px-2.5 py-1 text-xs font-mono bg-surface" title="Toggle Dark / Light Mode">Dark</button>
       <button id="btn-trace-mode" class="nb-btn px-2.5 py-1 text-xs font-semibold bg-butter flex items-center gap-1" title="Step-by-step Walkthrough">
         <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         <span>Trace</span>
@@ -230,19 +286,19 @@
 
       <!-- Export / Import Dropdown -->
       <div class="relative">
-        <button id="btn-export-menu" class="nb-btn px-2.5 py-1 text-xs font-medium bg-white flex items-center gap-1">
+        <button id="btn-export-menu" class="nb-btn px-2.5 py-1 text-xs font-medium bg-surface flex items-center gap-1">
           <span>Export</span>
           <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
         </button>
-        <div id="export-dropdown" class="hidden absolute right-0 mt-1 w-48 bg-white border border-ink rounded-[3px] z-50 py-1 text-xs">
-          <button id="exp-png" class="w-full text-left px-3 py-2 hover:bg-stoneSoft flex justify-between"><span>Download PNG (2x)</span><span class="font-mono text-[10px]">.png</span></button>
-          <button id="exp-svg" class="w-full text-left px-3 py-2 hover:bg-stoneSoft flex justify-between"><span>Download SVG</span><span class="font-mono text-[10px]">.svg</span></button>
-          <button id="exp-mmd" class="w-full text-left px-3 py-2 hover:bg-stoneSoft flex justify-between"><span>Export Mermaid Code</span><span class="font-mono text-[10px]">.mmd</span></button>
-          <button id="exp-json" class="w-full text-left px-3 py-2 hover:bg-stoneSoft flex justify-between"><span>Export Project</span><span class="font-mono text-[10px]">.json</span></button>
-          <div class="border-t border-ink my-1"></div>
-          <label class="w-full text-left px-3 py-2 hover:bg-stoneSoft flex justify-between cursor-pointer">
+        <div id="export-dropdown" class="hidden absolute right-0 mt-1 w-48 bg-surface border border-line rounded-[3px] z-50 py-1 text-xs">
+          <button id="exp-png" class="w-full text-left px-3 py-2 hover:bg-hoverBg flex justify-between"><span>Download PNG (HD)</span><span class="font-mono text-[10px] text-muted">.png</span></button>
+          <button id="exp-svg" class="w-full text-left px-3 py-2 hover:bg-hoverBg flex justify-between"><span>Download SVG</span><span class="font-mono text-[10px] text-muted">.svg</span></button>
+          <button id="exp-mmd" class="w-full text-left px-3 py-2 hover:bg-hoverBg flex justify-between"><span>Export Mermaid Code</span><span class="font-mono text-[10px] text-muted">.mmd</span></button>
+          <button id="exp-json" class="w-full text-left px-3 py-2 hover:bg-hoverBg flex justify-between"><span>Export Project</span><span class="font-mono text-[10px] text-muted">.json</span></button>
+          <div class="border-t border-line my-1"></div>
+          <label class="w-full text-left px-3 py-2 hover:bg-hoverBg flex justify-between cursor-pointer">
             <span>Import Project (.json)</span>
-            <span class="font-mono text-[10px]">↑</span>
+            <span class="font-mono text-[10px] text-muted">↑</span>
             <input id="imp-json-input" type="file" accept=".json" class="hidden" />
           </label>
         </div>
@@ -254,47 +310,31 @@
   <div class="flex-1 flex overflow-hidden relative">
 
     <!-- LEFT SIDEBAR: Drag-and-Drop Shape Palette & Library -->
-    <aside id="left-sidebar" class="w-64 bg-stoneSoft border-r border-ink flex flex-col shrink-0 z-20">
-      <!-- Tabs -->
-      <div class="grid grid-cols-2 border-b border-ink bg-white text-xs font-semibold">
-        <button id="tab-shapes" class="py-2 border-r border-ink bg-butter">Shapes</button>
-        <button id="tab-library" class="py-2 bg-white hover:bg-stoneSoft">Library</button>
+    <aside id="left-sidebar" class="w-64 bg-stoneSoft border-r border-line flex flex-col shrink-0 z-20">
+      <div class="grid grid-cols-2 border-b border-line bg-surface text-xs font-semibold">
+        <button id="tab-shapes" class="py-2 border-r border-line bg-butter">Shapes</button>
+        <button id="tab-library" class="py-2 bg-surface hover:bg-hoverBg">Library</button>
       </div>
 
       <!-- SHAPES TAB -->
-      <div id="panel-shapes" class="flex-1 overflow-y-auto p-3 space-y-3">
-        <div class="text-[11px] font-mono text-neutral-600 leading-snug">
-          Drag shapes onto the canvas or click to add. Drag between node dots to connect.
+      <div id="panel-shapes" class="flex-1 overflow-y-auto p-3 space-y-2.5">
+        <div class="text-[11px] font-mono text-muted leading-snug">
+          Drag onto canvas or click to add. Hover any shape for details.
         </div>
         <div id="shape-palette" class="space-y-2"></div>
-
-        <div class="pt-2 border-t border-ink">
-          <div class="text-[10px] font-mono uppercase text-neutral-600 font-semibold mb-1.5">Auto-Format Cheatsheet</div>
-          <div class="bg-white border border-ink rounded-[3px] p-2 text-[11px] font-mono space-y-1 text-neutral-700">
-            <div><span class="font-semibold">sqrt(5)</span> → √5</div>
-            <div><span class="font-semibold">frac(a, b)</span> or <span class="font-semibold">1/2</span> → fraction</div>
-            <div><span class="font-semibold">x^2</span>, <span class="font-semibold">x^(n+1)</span> → superscript</div>
-            <div><span class="font-semibold">h_t</span>, <span class="font-semibold">x_{i+1}</span> → subscript</div>
-            <div><span class="font-semibold">\phi \pi \Delta</span> → φ π Δ</div>
-            <div><span class="font-semibold">+- &lt;= &gt;= !=</span> → ± ≤ ≥ ≠</div>
-            <div><span class="font-semibold">**bold**</span>, <span class="font-semibold">*italic*</span>, <span class="font-semibold">$LaTeX$</span></div>
-          </div>
-        </div>
       </div>
 
       <!-- LIBRARY TAB -->
       <div id="panel-library" class="hidden flex-1 overflow-y-auto p-3 space-y-4">
-        <button id="btn-new-blank" class="w-full nb-btn py-2 px-3 bg-white text-xs font-semibold">+ New Blank Canvas</button>
-
-        <div>
-          <h3 class="text-[11px] font-mono uppercase tracking-wider text-neutral-600 mb-2 font-semibold">Starter Templates</h3>
-          <div id="template-list" class="space-y-1.5"></div>
+        <div class="space-y-1.5">
+          <button id="btn-new-blank" class="w-full nb-btn py-2 px-3 bg-surface text-xs font-semibold">+ New Blank Canvas</button>
+          <button id="btn-load-example" class="w-full nb-btn py-2 px-3 bg-butter text-xs font-semibold">Load Simple Example</button>
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-[11px] font-mono uppercase tracking-wider text-neutral-600 font-semibold">Saved Diagrams</h3>
-            <span id="saved-count" class="text-[10px] font-mono px-1.5 py-0.5 bg-white border border-ink rounded-[2px]">0</span>
+            <h3 class="text-[11px] font-mono uppercase tracking-wider text-muted font-semibold">Saved Diagrams</h3>
+            <span id="saved-count" class="text-[10px] font-mono px-1.5 py-0.5 bg-surface border border-line rounded-[2px]">0</span>
           </div>
           <div id="saved-list" class="space-y-1.5"></div>
         </div>
@@ -305,16 +345,16 @@
     <main class="flex-1 relative dot-grid overflow-hidden flex flex-col">
       <!-- Top-Left Hint -->
       <div class="absolute top-3 left-3 z-20 pointer-events-none">
-        <div class="bg-white border border-ink rounded-[3px] px-2.5 py-1 text-[11px] font-mono pointer-events-auto">
-          Double-click any shape or line to edit · Drag ports (○) to connect · Drag canvas to pan
+        <div class="bg-surface border border-line rounded-[3px] px-2.5 py-1 text-[11px] font-mono pointer-events-auto">
+          Double-click to edit · Drag ports (○) to connect · Drag canvas to pan
         </div>
       </div>
 
       <!-- Top-Right Zoom Bar -->
-      <div class="absolute top-3 right-3 z-20 flex items-center gap-1 bg-white border border-ink rounded-[3px] p-1">
-        <button id="btn-zoom-out" class="nb-btn w-7 h-7 flex items-center justify-center font-mono text-sm bg-white" title="Zoom Out">−</button>
+      <div class="absolute top-3 right-3 z-20 flex items-center gap-1 bg-surface border border-line rounded-[3px] p-1">
+        <button id="btn-zoom-out" class="nb-btn w-7 h-7 flex items-center justify-center font-mono text-sm bg-surface" title="Zoom Out">−</button>
         <span id="zoom-level" class="text-[11px] font-mono w-11 text-center">100%</span>
-        <button id="btn-zoom-in" class="nb-btn w-7 h-7 flex items-center justify-center font-mono text-sm bg-white" title="Zoom In">+</button>
+        <button id="btn-zoom-in" class="nb-btn w-7 h-7 flex items-center justify-center font-mono text-sm bg-surface" title="Zoom In">+</button>
         <button id="btn-zoom-fit" class="nb-btn px-2 h-7 text-[11px] font-mono bg-stoneSoft" title="Fit to Screen">Fit</button>
       </div>
 
@@ -326,18 +366,17 @@
             style="position:absolute;left:-6000px;top:-6000px;pointer-events:none;overflow:visible;">
             <defs>
               <marker id="arrow-end" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#262626" />
+                <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--ink)" />
               </marker>
               <marker id="arrow-start" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-                <path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="#262626" />
+                <path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="var(--ink)" />
               </marker>
             </defs>
             <g id="edges-group"></g>
-            <!-- Rubber-band preview line when dragging from a port -->
-            <path id="temp-edge" class="hidden" fill="none" stroke="#262626" stroke-width="1.75" stroke-dasharray="5 4" marker-end="url(#arrow-end)" />
+            <path id="temp-edge" class="hidden" fill="none" stroke="var(--ink)" stroke-width="1.75" stroke-dasharray="5 4" marker-end="url(#arrow-end)" />
           </svg>
 
-          <!-- Edge Labels Layer (HTML + KaTeX) -->
+          <!-- Edge Labels Layer -->
           <div id="edge-labels-layer" style="position:absolute;left:0;top:0;pointer-events:none;"></div>
 
           <!-- Draggable Nodes Layer -->
@@ -345,32 +384,23 @@
         </div>
       </div>
 
-      <!-- FLOATING SHAPE LEGEND PANEL -->
-      <div id="legend-modal" class="hidden absolute bottom-4 left-4 w-80 max-h-[70vh] overflow-y-auto bg-white border border-ink rounded-[3px] z-30">
-        <div class="px-3 py-2 bg-lavender border-b border-ink flex items-center justify-between">
-          <span class="font-mono text-xs font-bold uppercase tracking-wider">Flowchart Shape Legend</span>
-          <button id="btn-close-legend" class="nb-btn w-6 h-6 flex items-center justify-center text-xs bg-white">✕</button>
-        </div>
-        <div id="legend-body" class="p-3 space-y-2.5 text-xs"></div>
-      </div>
-
-      <!-- INTERACTIVE TRACE / SOLVE BAR -->
-      <div id="trace-bar" class="hidden bg-white border-t border-ink p-3 z-20 shrink-0">
+      <!-- INTERACTIVE TRACE / WALKTHROUGH BAR -->
+      <div id="trace-bar" class="hidden bg-surface border-t border-line p-3 z-20 shrink-0">
         <div class="max-w-4xl mx-auto flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="px-2 py-0.5 bg-butter border border-ink rounded-[2px] font-mono text-[10px] font-bold uppercase shrink-0">Trace Mode</span>
-              <div id="trace-breadcrumbs" class="text-[11px] font-mono text-neutral-600 truncate"></div>
+              <span class="px-2 py-0.5 bg-butter border border-line rounded-[2px] font-mono text-[10px] font-bold uppercase shrink-0">Trace Mode</span>
+              <div id="trace-breadcrumbs" class="text-[11px] font-mono text-muted truncate"></div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button id="btn-trace-back" class="nb-btn px-2.5 py-1 text-xs font-medium bg-white">← Back</button>
+              <button id="btn-trace-back" class="nb-btn px-2.5 py-1 text-xs font-medium bg-surface">← Back</button>
               <button id="btn-trace-restart" class="nb-btn px-2.5 py-1 text-xs font-medium bg-stoneSoft">Restart</button>
-              <button id="btn-trace-close" class="nb-btn px-2 py-1 text-xs font-medium bg-white">✕</button>
+              <button id="btn-trace-close" class="nb-btn px-2 py-1 text-xs font-medium bg-surface">✕</button>
             </div>
           </div>
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-canvas border border-ink rounded-[3px] p-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-canvas border border-line rounded-[3px] p-3">
             <div class="min-w-0">
-              <div id="trace-step-type" class="text-[10px] font-mono uppercase text-neutral-500">Current Step</div>
+              <div id="trace-step-type" class="text-[10px] font-mono uppercase text-muted">Current Step</div>
               <div id="trace-current-label" class="text-sm sm:text-base font-semibold text-ink mt-0.5 break-words"></div>
             </div>
             <div id="trace-options" class="flex flex-wrap gap-2 shrink-0"></div>
@@ -380,17 +410,17 @@
     </main>
 
     <!-- RIGHT SIDEBAR: Visual Side Editor & Inspector -->
-    <aside id="right-inspector" class="w-72 bg-white border-l border-ink flex flex-col shrink-0 z-20 overflow-y-auto">
-      <div class="px-3 py-2 bg-stoneSoft border-b border-ink flex items-center justify-between">
+    <aside id="right-inspector" class="w-72 bg-surface border-l border-line flex flex-col shrink-0 z-20 overflow-y-auto">
+      <div class="px-3 py-2 bg-stoneSoft border-b border-line flex items-center justify-between">
         <span id="inspector-header-title" class="font-mono text-xs font-bold uppercase tracking-wider">Inspector</span>
-        <span id="inspector-id-badge" class="hidden text-[10px] font-mono bg-white border border-ink px-1.5 py-0.5 rounded-[2px]"></span>
+        <span id="inspector-id-badge" class="hidden text-[10px] font-mono bg-surface border border-line px-1.5 py-0.5 rounded-[2px]"></span>
       </div>
 
       <!-- EMPTY SELECTION STATE -->
-      <div id="insp-empty" class="p-4 text-xs text-neutral-600 space-y-3">
-        <p class="leading-relaxed">Select any <strong>shape</strong> or <strong>connecting line</strong> to edit its text, math formatting, shape type, or styling here.</p>
-        <div class="p-2.5 bg-canvas border border-ink rounded-[3px] font-mono text-[11px] space-y-1.5">
-          <div class="font-bold text-ink">Quick Controls</div>
+      <div id="insp-empty" class="p-4 text-xs text-muted space-y-3">
+        <p class="leading-relaxed">Select any <strong class="text-ink">shape</strong> or <strong class="text-ink">line</strong> to edit its text, shape type, or styling.</p>
+        <div class="p-2.5 bg-canvas border border-line rounded-[3px] font-mono text-[11px] space-y-1.5">
+          <div class="font-bold text-ink">Controls</div>
           <div>• Double-click shape → inline edit</div>
           <div>• Drag port (○) → connect line</div>
           <div>• Drag corner square → resize</div>
@@ -403,28 +433,43 @@
       <!-- NODE EDITOR PANEL -->
       <div id="insp-node" class="hidden p-3 space-y-3.5 text-xs">
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-[10px] font-mono uppercase text-neutral-600 font-semibold">Content Editor</label>
-            <label class="flex items-center gap-1 text-[10px] font-mono cursor-pointer">
-              <input id="insp-auto-math" type="checkbox" checked class="accent-ink" />
-              <span>Auto-Math</span>
-            </label>
-          </div>
+          <label class="block text-[10px] font-mono uppercase text-muted font-semibold mb-1">Text Content</label>
           <textarea id="insp-node-text" rows="4"
-            class="w-full p-2 border border-ink rounded-[2px] font-mono text-xs bg-canvas outline-none resize-y select-text"
-            placeholder="Type text or math (e.g. sqrt(5), x^2, frac(a, b))"></textarea>
+            class="w-full p-2 border border-line rounded-[2px] font-mono text-xs bg-canvas outline-none resize-y select-text"
+            placeholder="Type text (**bold**, *italic*, `code`)..."></textarea>
+        </div>
 
-          <!-- Quick Insert Math & Formatting Buttons -->
-          <div class="mt-1.5">
-            <div class="text-[10px] font-mono text-neutral-500 mb-1">Insert Symbol / Math</div>
-            <div id="insp-math-bar" class="flex flex-wrap gap-1"></div>
+        <!-- Toggleable Math Tools (Grouped Symbols + Syntax Cheat Sheet) -->
+        <div>
+          <button id="btn-toggle-node-math" type="button" class="w-full nb-btn px-2.5 py-1.5 bg-stoneSoft text-xs font-medium flex items-center justify-between">
+            <span>Math Options &amp; Syntax</span>
+            <span id="node-math-chevron" class="font-mono text-[10px]">▸</span>
+          </button>
+          <div id="node-math-drawer" class="hidden mt-2 p-2.5 bg-canvas border border-line rounded-[3px] space-y-2.5">
+            <label class="flex items-center justify-between text-[11px] font-mono cursor-pointer">
+              <span>Auto-Format Math</span>
+              <input id="insp-auto-math" type="checkbox" checked class="accent-ink" />
+            </label>
+            <div>
+              <div class="text-[10px] font-mono text-muted mb-1">Insert Symbol</div>
+              <div id="insp-math-bar" class="flex flex-wrap gap-1"></div>
+            </div>
+            <div class="pt-2 border-t border-line/40 text-[10px] font-mono space-y-0.5 text-muted">
+              <div class="text-ink font-semibold mb-1">Math Syntax</div>
+              <div><span class="text-ink">sqrt(5)</span>, <span class="text-ink">cbrt(8)</span>, <span class="text-ink">root(n,x)</span></div>
+              <div><span class="text-ink">frac(a, b)</span> or <span class="text-ink">1/2</span> → fraction</div>
+              <div><span class="text-ink">x^2</span>, <span class="text-ink">x^(n+1)</span> → superscript</div>
+              <div><span class="text-ink">h_t</span>, <span class="text-ink">x_{i+1}</span> → subscript</div>
+              <div><span class="text-ink">\phi \pi \Delta</span> · <span class="text-ink">+- &lt;= &gt;= !=</span></div>
+              <div><span class="text-ink">$LaTeX$</span> for explicit formulas</div>
+            </div>
           </div>
         </div>
 
         <!-- Shape Selector -->
-        <div class="pt-2 border-t border-ink">
-          <label class="block text-[10px] font-mono uppercase text-neutral-600 font-semibold mb-1.5">Shape Type</label>
-          <select id="insp-node-shape" class="w-full px-2 py-1.5 border border-ink rounded-[2px] text-xs bg-white outline-none">
+        <div class="pt-2 border-t border-line">
+          <label class="block text-[10px] font-mono uppercase text-muted font-semibold mb-1.5">Shape Type</label>
+          <select id="insp-node-shape" class="w-full px-2 py-1.5 border border-line rounded-[2px] text-xs bg-surface outline-none">
             <option value="stadium">Start / End (Terminator)</option>
             <option value="rect">Process (Rectangle)</option>
             <option value="diamond">Decision (Diamond)</option>
@@ -436,36 +481,36 @@
         </div>
 
         <!-- Fill Color -->
-        <div class="pt-2 border-t border-ink">
-          <label class="block text-[10px] font-mono uppercase text-neutral-600 font-semibold mb-1.5">Fill Color</label>
+        <div class="pt-2 border-t border-line">
+          <label class="block text-[10px] font-mono uppercase text-muted font-semibold mb-1.5">Fill Color</label>
           <div id="insp-color-swatches" class="grid grid-cols-4 gap-1.5 mb-2"></div>
           <div class="flex items-center gap-2">
-            <input id="insp-custom-color" type="color" value="#FFFFFF" class="w-7 h-7 border border-ink rounded-[2px] cursor-pointer bg-white p-0.5" />
-            <span class="text-[11px] font-mono text-neutral-600">Custom Fill</span>
+            <input id="insp-custom-color" type="color" value="#FFFFFF" class="w-7 h-7 border border-line rounded-[2px] cursor-pointer bg-surface p-0.5" />
+            <span class="text-[11px] font-mono text-muted">Custom Fill</span>
           </div>
         </div>
 
         <!-- Outline & Font Size -->
-        <div class="pt-2 border-t border-ink grid grid-cols-2 gap-2">
+        <div class="pt-2 border-t border-line grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-[10px] font-mono uppercase text-neutral-600 font-semibold mb-1">Outline</label>
+            <label class="block text-[10px] font-mono uppercase text-muted font-semibold mb-1">Outline</label>
             <div class="grid grid-cols-2 gap-1">
-              <button id="btn-node-solid" class="nb-btn py-1 text-[11px] bg-white">Solid</button>
-              <button id="btn-node-dashed" class="nb-btn py-1 text-[11px] bg-white">Dash</button>
+              <button id="btn-node-solid" class="nb-btn py-1 text-[11px] bg-surface">Solid</button>
+              <button id="btn-node-dashed" class="nb-btn py-1 text-[11px] bg-surface">Dash</button>
             </div>
           </div>
           <div>
-            <label class="block text-[10px] font-mono uppercase text-neutral-600 font-semibold mb-1">Text Size</label>
+            <label class="block text-[10px] font-mono uppercase text-muted font-semibold mb-1">Text Size</label>
             <div class="grid grid-cols-3 gap-1">
-              <button data-fontsize="12" class="nb-btn py-1 text-[11px] bg-white">S</button>
-              <button data-fontsize="14" class="nb-btn py-1 text-[11px] bg-white">M</button>
-              <button data-fontsize="17" class="nb-btn py-1 text-[11px] bg-white">L</button>
+              <button data-fontsize="12" class="nb-btn py-1 text-[11px] bg-surface">S</button>
+              <button data-fontsize="14" class="nb-btn py-1 text-[11px] bg-surface">M</button>
+              <button data-fontsize="17" class="nb-btn py-1 text-[11px] bg-surface">L</button>
             </div>
           </div>
         </div>
 
-        <!-- Quick Connect & Actions -->
-        <div class="pt-2 border-t border-ink space-y-1.5">
+        <!-- Actions -->
+        <div class="pt-2 border-t border-line space-y-1.5">
           <button id="btn-dup-node" class="w-full nb-btn py-1.5 bg-sky font-semibold text-xs">Duplicate Shape</button>
           <button id="btn-del-node" class="w-full nb-btn py-1.5 bg-coral font-semibold text-xs">Delete Shape</button>
         </div>
@@ -474,33 +519,51 @@
       <!-- EDGE (CONNECTOR) EDITOR PANEL -->
       <div id="insp-edge" class="hidden p-3 space-y-3.5 text-xs">
         <div>
-          <label class="block text-[10px] font-mono uppercase text-neutral-600 font-semibold mb-1">Line Label (Auto-Math Enabled)</label>
+          <label class="block text-[10px] font-mono uppercase text-muted font-semibold mb-1">Line Label</label>
           <input id="insp-edge-label" type="text"
-            class="w-full px-2 py-1.5 border border-ink rounded-[2px] font-mono text-xs bg-canvas outline-none select-text"
-            placeholder="e.g. Yes, No, \phi = 20°, \Delta > 0" />
-          <div id="insp-edge-math-bar" class="flex flex-wrap gap-1 mt-1.5"></div>
-        </div>
-
-        <div class="pt-2 border-t border-ink">
-          <label class="block text-[10px] font-mono uppercase text-neutral-600 font-semibold mb-1.5">Line Routing</label>
-          <div class="grid grid-cols-3 gap-1">
-            <button data-edgeroute="curved" class="nb-btn py-1 text-[11px] bg-white">Curved</button>
-            <button data-edgeroute="straight" class="nb-btn py-1 text-[11px] bg-white">Straight</button>
-            <button data-edgeroute="elbow" class="nb-btn py-1 text-[11px] bg-white">Elbow</button>
+            class="w-full px-2 py-1.5 border border-line rounded-[2px] font-mono text-xs bg-canvas outline-none select-text"
+            placeholder="e.g. Yes, No, Approved" />
+          <div class="flex gap-1 mt-1.5">
+            <button data-quickedge="Yes" class="nb-btn px-2 py-0.5 text-[11px] font-mono bg-surface">Yes</button>
+            <button data-quickedge="No" class="nb-btn px-2 py-0.5 text-[11px] font-mono bg-surface">No</button>
+            <button data-quickedge="" class="nb-btn px-2 py-0.5 text-[11px] font-mono bg-surface text-muted">Clear</button>
           </div>
         </div>
 
-        <div class="pt-2 border-t border-ink grid grid-cols-2 gap-2">
+        <!-- Toggleable Math Tools for Edge Labels -->
+        <div>
+          <button id="btn-toggle-edge-math" type="button" class="w-full nb-btn px-2.5 py-1.5 bg-stoneSoft text-xs font-medium flex items-center justify-between">
+            <span>Math Options &amp; Syntax</span>
+            <span id="edge-math-chevron" class="font-mono text-[10px]">▸</span>
+          </button>
+          <div id="edge-math-drawer" class="hidden mt-2 p-2.5 bg-canvas border border-line rounded-[3px] space-y-2">
+            <div id="insp-edge-math-bar" class="flex flex-wrap gap-1"></div>
+            <div class="text-[10px] font-mono text-muted">
+              Supports <span class="text-ink">sqrt()</span>, <span class="text-ink">a/b</span>, <span class="text-ink">x^2</span>, <span class="text-ink">x_n</span>, <span class="text-ink">\phi</span>, <span class="text-ink">&lt;= &gt;= !=</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-line">
+          <label class="block text-[10px] font-mono uppercase text-muted font-semibold mb-1.5">Line Routing</label>
+          <div class="grid grid-cols-3 gap-1">
+            <button data-edgeroute="curved" class="nb-btn py-1 text-[11px] bg-surface">Curved</button>
+            <button data-edgeroute="straight" class="nb-btn py-1 text-[11px] bg-surface">Straight</button>
+            <button data-edgeroute="elbow" class="nb-btn py-1 text-[11px] bg-surface">Elbow</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-line grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-[10px] font-mono uppercase text-neutral-600 font-semibold mb-1">Stroke</label>
+            <label class="block text-[10px] font-mono uppercase text-muted font-semibold mb-1">Stroke</label>
             <div class="grid grid-cols-2 gap-1">
-              <button id="btn-edge-solid" class="nb-btn py-1 text-[11px] bg-white">Solid</button>
-              <button id="btn-edge-dashed" class="nb-btn py-1 text-[11px] bg-white">Dash</button>
+              <button id="btn-edge-solid" class="nb-btn py-1 text-[11px] bg-surface">Solid</button>
+              <button id="btn-edge-dashed" class="nb-btn py-1 text-[11px] bg-surface">Dash</button>
             </div>
           </div>
           <div>
-            <label class="block text-[10px] font-mono uppercase text-neutral-600 font-semibold mb-1">Arrows</label>
-            <select id="insp-edge-arrow" class="w-full px-1.5 py-1 border border-ink rounded-[2px] text-[11px] bg-white outline-none">
+            <label class="block text-[10px] font-mono uppercase text-muted font-semibold mb-1">Arrows</label>
+            <select id="insp-edge-arrow" class="w-full px-1.5 py-1 border border-line rounded-[2px] text-[11px] bg-surface outline-none">
               <option value="end">Forward →</option>
               <option value="both">Both ↔</option>
               <option value="none">Line —</option>
@@ -508,10 +571,10 @@
           </div>
         </div>
 
-        <div class="pt-2 border-t border-ink grid grid-cols-2 gap-2">
+        <div class="pt-2 border-t border-line grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-[10px] font-mono uppercase text-neutral-600 mb-1">Start Port</label>
-            <select id="insp-edge-sport" class="w-full px-1.5 py-1 border border-ink rounded-[2px] text-[11px] bg-white outline-none">
+            <label class="block text-[10px] font-mono uppercase text-muted mb-1">Start Port</label>
+            <select id="insp-edge-sport" class="w-full px-1.5 py-1 border border-line rounded-[2px] text-[11px] bg-surface outline-none">
               <option value="auto">Auto</option>
               <option value="top">Top</option>
               <option value="right">Right</option>
@@ -520,8 +583,8 @@
             </select>
           </div>
           <div>
-            <label class="block text-[10px] font-mono uppercase text-neutral-600 mb-1">End Port</label>
-            <select id="insp-edge-tport" class="w-full px-1.5 py-1 border border-ink rounded-[2px] text-[11px] bg-white outline-none">
+            <label class="block text-[10px] font-mono uppercase text-muted mb-1">End Port</label>
+            <select id="insp-edge-tport" class="w-full px-1.5 py-1 border border-line rounded-[2px] text-[11px] bg-surface outline-none">
               <option value="auto">Auto</option>
               <option value="top">Top</option>
               <option value="right">Right</option>
@@ -531,7 +594,7 @@
           </div>
         </div>
 
-        <div class="pt-2 border-t border-ink space-y-1.5">
+        <div class="pt-2 border-t border-line space-y-1.5">
           <button id="btn-flip-edge" class="w-full nb-btn py-1.5 bg-stoneSoft font-semibold text-xs">Flip Direction ⇄</button>
           <button id="btn-del-edge" class="w-full nb-btn py-1.5 bg-coral font-semibold text-xs">Delete Line</button>
         </div>
@@ -539,83 +602,88 @@
     </aside>
   </div>
 
+  <!-- FLOATING SHAPE HOVER TOOLTIP -->
+  <div id="shape-hover-tooltip" class="hidden fixed pointer-events-none z-50 w-64 bg-surface border border-line rounded-[3px] p-3 text-xs"></div>
+
   <!-- TOAST -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-ink text-white font-mono text-xs px-4 py-2 rounded-[3px] border border-ink z-50"></div>
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 font-mono text-xs px-4 py-2 rounded-[3px] border border-line z-50"
+    style="background:var(--toast-bg);color:var(--toast-ink);"></div>
 
   <script>
     /*************************************************************************
-     * 1. SHAPE DEFINITIONS, LEGEND & SWATCHES
+     * 1. SHAPE DEFINITIONS, COLOR SWATCHES & SIMPLE EXAMPLE
      *************************************************************************/
     const STORAGE_KEY = 'mermaid_visual_diagrams_v2';
+    const THEME_KEY = 'mermaid_theme_v1';
 
     const SHAPE_DEFS = [
       {
         type: 'stadium',
         name: 'Start / End',
-        shortMeaning: 'Terminator (entry or exit)',
-        legendDesc: 'Marks the starting trigger or final endpoint of a workflow, process, or proof.',
-        example: 'e.g. "Start", "Given: P_d", "Done"',
+        shortMeaning: 'Terminator',
+        fullDesc: 'Marks the starting trigger or final endpoint of a workflow, process, or decision tree.',
+        example: 'e.g. "Start", "Order Received", "Done"',
         defaultW: 165, defaultH: 52, defaultFill: '#EDE9FE', defaultText: 'Start'
       },
       {
         type: 'rect',
         name: 'Process',
-        shortMeaning: 'Action, step, or formula',
-        legendDesc: 'Represents a standard task, operation, calculation, or formula assignment.',
-        example: 'e.g. "Send email", "b = 1.25 / Pd"',
+        shortMeaning: 'Action or step',
+        fullDesc: 'Represents a standard task, action, operation, or calculation step in the flow.',
+        example: 'e.g. "Send email", "Resize image", "Compute total"',
         defaultW: 185, defaultH: 64, defaultFill: '#D1FAE5', defaultText: 'Process Step'
       },
       {
         type: 'diamond',
         name: 'Decision',
-        shortMeaning: 'Conditional branch (If/Else)',
-        legendDesc: 'A question or condition with two or more outgoing labeled branches.',
-        example: 'e.g. "Approved?", "\\Delta > 0?"',
+        shortMeaning: 'Conditional branch',
+        fullDesc: 'A yes/no question or multi-way condition that splits the flow into labeled branches.',
+        example: 'e.g. "Approved?", "In stock?", "x > 0?"',
         defaultW: 165, defaultH: 96, defaultFill: '#FEF3C7', defaultText: 'Condition?'
       },
       {
         type: 'parallelogram',
         name: 'Input / Output',
-        shortMeaning: 'Data entry or result',
-        legendDesc: 'Indicates user input, external variables, readings, or displayed output.',
-        example: 'e.g. "Read CSV", "Output x"',
+        shortMeaning: 'Data in or out',
+        fullDesc: 'Indicates user input, external files, sensor readings, or a displayed output.',
+        example: 'e.g. "Read CSV", "Enter credentials", "Export report"',
         defaultW: 185, defaultH: 60, defaultFill: '#DBEAFE', defaultText: 'Input / Output'
       },
       {
         type: 'subprocess',
         name: 'Subprocess',
-        shortMeaning: 'Predefined routine or note',
-        legendDesc: 'References a reusable sub-workflow, helper function, or grouped procedure.',
-        example: 'e.g. "Run Auth Check", "Verify Units"',
+        shortMeaning: 'Predefined routine',
+        fullDesc: 'References a reusable sub-workflow, helper function, or grouped procedure defined elsewhere.',
+        example: 'e.g. "Run Auth Check", "Validate Payment"',
         defaultW: 185, defaultH: 64, defaultFill: '#FFEDD5', defaultText: 'Subprocess'
       },
       {
         type: 'cylinder',
         name: 'Database / Storage',
-        shortMeaning: 'Stored data or lookup table',
-        legendDesc: 'Represents persistent storage, a database, file system, or reference table.',
-        example: 'e.g. "Users DB", "Gear Table"',
+        shortMeaning: 'Stored data',
+        fullDesc: 'Represents persistent storage such as a database, local file system, cache, or lookup table.',
+        example: 'e.g. "Users DB", "Local Cache", "Archive"',
         defaultW: 155, defaultH: 76, defaultFill: '#FCE7F3', defaultText: 'Storage'
       },
       {
         type: 'circle',
         name: 'Connector',
-        shortMeaning: 'Junction or jump node',
-        legendDesc: 'Merges multiple paths cleanly or links distant sections of a complex map.',
-        example: 'e.g. "A", "+", "Merge"',
+        shortMeaning: 'Junction / jump',
+        fullDesc: 'Merges multiple paths cleanly or links distant sections of a larger flowchart.',
+        example: 'e.g. "A", "Merge", "+"',
         defaultW: 68, defaultH: 68, defaultFill: '#FFFFFF', defaultText: 'A'
       }
     ];
 
-    const PASTEL_SWATCHES = [
-      { name: 'Butter',   hex: '#FEF3C7' },
-      { name: 'Sage',     hex: '#D1FAE5' },
-      { name: 'Sky',      hex: '#DBEAFE' },
-      { name: 'Blush',    hex: '#FCE7F3' },
-      { name: 'Lavender', hex: '#EDE9FE' },
-      { name: 'Peach',    hex: '#FFEDD5' },
-      { name: 'Coral',    hex: '#FEE2E2' },
-      { name: 'Paper',    hex: '#FFFFFF' }
+    const COLOR_SWATCHES = [
+      { name: 'Butter',   light: '#FEF3C7', dark: '#3A3420' },
+      { name: 'Sage',     light: '#D1FAE5', dark: '#1F3328' },
+      { name: 'Sky',      light: '#DBEAFE', dark: '#2A2D32' },
+      { name: 'Blush',    light: '#FCE7F3', dark: '#36242E' },
+      { name: 'Lavender', light: '#EDE9FE', dark: '#2E2838' },
+      { name: 'Peach',    light: '#FFEDD5', dark: '#382B1E' },
+      { name: 'Coral',    light: '#FEE2E2', dark: '#3A2323' },
+      { name: 'Paper',    light: '#FFFFFF', dark: '#242424' }
     ];
 
     const MATH_SNIPPETS = [
@@ -634,80 +702,80 @@
       { label: '°', insert: '°' },
       { label: '∞', insert: '\\infty' },
       { label: '∑', insert: '$\\sum_{i=1}^{n}$' },
-      { label: '∫', insert: '$\\int_{a}^{b}$' },
-      { label: 'B', insert: '**bold**' }
+      { label: '∫', insert: '$\\int_{a}^{b}$' }
     ];
 
-    const EDGE_SNIPPETS = ['Yes', 'No', '\\phi = 20°', '\\Delta > 0', '<=', '>=', '!='];
+    const EDGE_MATH_SNIPPETS = ['\\phi = 20°', '\\Delta > 0', '<=', '>=', '!=', '+-', 'sqrt()'];
 
-    const TEMPLATES = [
-      {
-        id: 'tpl-spur-gear',
-        title: 'Spur Gear Formula Selector',
-        desc: 'Auto-formatted fractions, Greek φ & subscripts',
-        nodes: [
-          { id: 'n1', type: 'stadium', x: 300, y: 30, w: 230, h: 54, text: 'Gear Tooth Geometry\nGiven: P_d', fill: '#EDE9FE', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'n2', type: 'diamond', x: 325, y: 120, w: 180, h: 92, text: 'Tooth System?', fill: '#FEF3C7', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'n3', type: 'diamond', x: 140, y: 260, w: 190, h: 96, text: 'Pressure Angle \\phi?', fill: '#FEF3C7', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'n4', type: 'rect', x: 480, y: 274, w: 220, h: 74, text: '**20° Stub Tooth**\na = 0.8 / P_d,  b = 1.0 / P_d', fill: '#FFEDD5', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'n5', type: 'rect', x: 20, y: 420, w: 200, h: 68, text: 'Dedendum\nb = 1.157 / P_d', fill: '#D1FAE5', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'n6', type: 'rect', x: 260, y: 420, w: 200, h: 68, text: 'Dedendum\nb = 1.25 / P_d', fill: '#DBEAFE', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'n7', type: 'rect', x: 135, y: 545, w: 210, h: 64, text: 'Addendum: a = 1.0 / P_d\nWhole Depth: h_t = a + b', fill: '#FCE7F3', dashed: false, fontSize: 13, autoMath: true }
-        ],
-        edges: [
-          { id: 'e1', from: 'n1', to: 'n2', label: '', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'auto', targetPort: 'auto' },
-          { id: 'e2', from: 'n2', to: 'n3', label: 'Full-Depth', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'left', targetPort: 'top' },
-          { id: 'e3', from: 'n2', to: 'n4', label: 'Stub Tooth', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'right', targetPort: 'top' },
-          { id: 'e4', from: 'n3', to: 'n5', label: '\\phi = 14.5°', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'left', targetPort: 'top' },
-          { id: 'e5', from: 'n3', to: 'n6', label: '\\phi = 20°', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'right', targetPort: 'top' },
-          { id: 'e6', from: 'n5', to: 'n7', label: '', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'bottom', targetPort: 'left' },
-          { id: 'e7', from: 'n6', to: 'n7', label: '', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'bottom', targetPort: 'right' }
-        ]
-      },
-      {
-        id: 'tpl-quadratic',
-        title: 'Quadratic Root Solver',
-        desc: 'sqrt(), fractions, superscripts & discriminant',
-        nodes: [
-          { id: 'q1', type: 'parallelogram', x: 280, y: 30, w: 230, h: 58, text: 'Given: ax^2 + bx + c = 0', fill: '#EDE9FE', dashed: false, fontSize: 14, autoMath: true },
-          { id: 'q2', type: 'rect', x: 295, y: 125, w: 200, h: 58, text: 'Compute \\Delta = b^2 - 4ac', fill: '#FFFFFF', dashed: false, fontSize: 14, autoMath: true },
-          { id: 'q3', type: 'diamond', x: 315, y: 220, w: 160, h: 90, text: 'Sign of \\Delta?', fill: '#FEF3C7', dashed: false, fontSize: 14, autoMath: true },
-          { id: 'q4', type: 'rect', x: 20, y: 375, w: 230, h: 78, text: '**Two Real Roots**\nx = (-b +- sqrt(\\Delta)) / (2a)', fill: '#D1FAE5', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'q5', type: 'rect', x: 280, y: 375, w: 220, h: 78, text: '**One Repeated Root**\nx = -b / (2a)', fill: '#DBEAFE', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'q6', type: 'rect', x: 530, y: 375, w: 245, h: 78, text: '**Complex Roots**\nx = (-b +- i*sqrt(abs(\\Delta))) / (2a)', fill: '#FCE7F3', dashed: false, fontSize: 13, autoMath: true }
-        ],
-        edges: [
-          { id: 'qe1', from: 'q1', to: 'q2', label: '', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'auto', targetPort: 'auto' },
-          { id: 'qe2', from: 'q2', to: 'q3', label: '', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'auto', targetPort: 'auto' },
-          { id: 'qe3', from: 'q3', to: 'q4', label: '\\Delta > 0', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'left', targetPort: 'top' },
-          { id: 'qe4', from: 'q3', to: 'q5', label: '\\Delta = 0', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'bottom', targetPort: 'top' },
-          { id: 'qe5', from: 'q3', to: 'q6', label: '\\Delta < 0', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'right', targetPort: 'top' }
-        ]
-      },
-      {
-        id: 'tpl-workflow',
-        title: 'General Decision Workflow',
-        desc: 'Non-math workflow with Storage & Subprocess',
-        nodes: [
-          { id: 'w1', type: 'stadium', x: 290, y: 30, w: 180, h: 52, text: 'Request Received', fill: '#EDE9FE', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'w2', type: 'parallelogram', x: 275, y: 120, w: 210, h: 58, text: 'Read `payload` & Headers', fill: '#DBEAFE', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'w3', type: 'diamond', x: 295, y: 215, w: 170, h: 92, text: 'Valid Token?', fill: '#FEF3C7', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'w4', type: 'subprocess', x: 80, y: 365, w: 190, h: 64, text: 'Process Business Logic', fill: '#D1FAE5', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'w5', type: 'cylinder', x: 100, y: 480, w: 150, h: 76, text: 'Save to DB', fill: '#FCE7F3', dashed: false, fontSize: 13, autoMath: true },
-          { id: 'w6', type: 'stadium', x: 480, y: 370, w: 175, h: 54, text: 'Return **401 Error**', fill: '#FEE2E2', dashed: false, fontSize: 13, autoMath: true }
-        ],
-        edges: [
-          { id: 'we1', from: 'w1', to: 'w2', label: '', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'auto', targetPort: 'auto' },
-          { id: 'we2', from: 'w2', to: 'w3', label: '', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'auto', targetPort: 'auto' },
-          { id: 'we3', from: 'w3', to: 'w4', label: 'Yes', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'left', targetPort: 'top' },
-          { id: 'we4', from: 'w4', to: 'w5', label: '', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'auto', targetPort: 'auto' },
-          { id: 'we5', from: 'w3', to: 'w6', label: 'No', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'right', targetPort: 'top' }
-        ]
-      }
-    ];
+    const SIMPLE_EXAMPLE = {
+      title: 'Simple Flowchart',
+      nodes: [
+        { id: 'n1', type: 'stadium', x: 260, y: 40, w: 170, h: 52, text: 'Start', fill: '#EDE9FE', dashed: false, fontSize: 14, autoMath: true },
+        { id: 'n2', type: 'diamond', x: 260, y: 140, w: 170, h: 96, text: 'Ready to go?', fill: '#FEF3C7', dashed: false, fontSize: 13, autoMath: true },
+        { id: 'n3', type: 'rect', x: 100, y: 300, w: 185, h: 64, text: 'Proceed to Next Step', fill: '#D1FAE5', dashed: false, fontSize: 13, autoMath: true },
+        { id: 'n4', type: 'rect', x: 405, y: 300, w: 185, h: 64, text: 'Review & Adjust', fill: '#FFEDD5', dashed: false, fontSize: 13, autoMath: true }
+      ],
+      edges: [
+        { id: 'e1', from: 'n1', to: 'n2', label: '', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'bottom', targetPort: 'top' },
+        { id: 'e2', from: 'n2', to: 'n3', label: 'Yes', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'left', targetPort: 'top' },
+        { id: 'e3', from: 'n2', to: 'n4', label: 'No', route: 'curved', dashed: false, arrow: 'end', sourcePort: 'right', targetPort: 'top' }
+      ]
+    };
 
     /*************************************************************************
-     * 2. AUTOMATIC MATH & MARKDOWN FORMATTER
+     * 2. THEME & COLOR RESOLUTION (CLEAN GRAYSCALE DARK MODE)
+     *************************************************************************/
+    function isDarkMode() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function hexLuminance(hex) {
+      const clean = String(hex || '#FFFFFF').replace('#', '');
+      if (clean.length !== 6) return 200;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return 0.299 * r + 0.587 * g + 0.114 * b;
+    }
+
+    function resolveNodeVisuals(rawFill) {
+      const dark = isDarkMode();
+      const upper = String(rawFill || '#FFFFFF').toUpperCase();
+      let fill = rawFill || '#FFFFFF';
+
+      const swatch = COLOR_SWATCHES.find(s => s.light.toUpperCase() === upper || s.dark.toUpperCase() === upper);
+      if (swatch) {
+        fill = dark ? swatch.dark : swatch.light;
+      }
+
+      const lum = hexLuminance(fill);
+      const text = lum < 135 ? '#EAEAEA' : '#222222';
+      const stroke = dark ? '#A3A3A3' : '#262626';
+      return { fill, text, stroke };
+    }
+
+    function getThemeTokens() {
+      const cs = getComputedStyle(document.documentElement);
+      return {
+        canvasBg: cs.getPropertyValue('--bg-canvas').trim() || '#FAF8F3',
+        ink: cs.getPropertyValue('--ink').trim() || '#262626',
+        border: cs.getPropertyValue('--border').trim() || '#262626',
+        pillBg: cs.getPropertyValue('--pill-bg').trim() || '#FAF8F3'
+      };
+    }
+
+    function applyTheme(dark) {
+      document.documentElement.classList.toggle('dark', dark);
+      localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+      const btn = document.getElementById('btn-theme');
+      if (btn) btn.textContent = dark ? 'Light' : 'Dark';
+      renderPalette();
+      renderSwatches();
+      renderAll();
+    }
+
+    /*************************************************************************
+     * 3. OPTIONAL AUTO-MATH & MARKDOWN FORMATTER
      *************************************************************************/
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -722,7 +790,6 @@
       }
     }
 
-    // Parse balanced function call starting at `startIdx` where `str[startIdx]` is '('
     function findMatchingParen(str, openIdx) {
       let depth = 0;
       for (let i = openIdx; i < str.length; i++) {
@@ -751,13 +818,10 @@
       return args;
     }
 
-    // Convert shorthand math inside a math expression to valid LaTeX
     function shorthandToLatex(expr) {
       let s = expr.trim();
-      // Replace balanced math functions recursively
       const fnNames = ['sqrt', 'cbrt', 'root', 'frac', 'abs'];
-      let changed = true;
-      let guard = 0;
+      let changed = true, guard = 0;
       while (changed && guard++ < 20) {
         changed = false;
         for (const fn of fnNames) {
@@ -786,13 +850,9 @@
           }
         }
       }
-
-      // Parenthesized superscripts/subscripts: x^(n+1) -> x^{n+1}, x_(i+1) -> x_{i+1}
       s = s.replace(/\^\(([^()]+)\)/g, '^{$1}');
       s = s.replace(/_\(([^()]+)\)/g, '_{$1}');
-      // Signed exponent like 10^-3 -> 10^{-3}
       s = s.replace(/\^(-[A-Za-z0-9]+)/g, '^{$1}');
-      // Operators
       s = s.replace(/\+\-/g, '\\pm ');
       s = s.replace(/<=/g, '\\le ');
       s = s.replace(/>=/g, '\\ge ');
@@ -805,9 +865,7 @@
 
     function stripOuterParens(s) {
       const t = s.trim();
-      if (t.startsWith('(') && findMatchingParen(t, 0) === t.length - 1) {
-        return t.slice(1, -1).trim();
-      }
+      if (t.startsWith('(') && findMatchingParen(t, 0) === t.length - 1) return t.slice(1, -1).trim();
       return t;
     }
 
@@ -817,12 +875,8 @@
       const l = lhs.trim(), r = rhs.trim();
       if (!l || !r) return false;
       if (l.toLowerCase() === 'i' && r.toLowerCase() === 'o') return false;
-      const hasMathChars = /[0-9^_\\+\-()]/.test(l) || /[0-9^_\\+\-()]/.test(r);
-      if (hasMathChars) return true;
-      // Both short algebraic tokens like a/b, dy/dx, a/Pd
-      if (l.length <= 2 && r.length <= 2 && !FRAC_STOPWORDS.has(l.toLowerCase()) && !FRAC_STOPWORDS.has(r.toLowerCase())) {
-        return true;
-      }
+      if (/[0-9^_\\+\-()]/.test(l) || /[0-9^_\\+\-()]/.test(r)) return true;
+      if (l.length <= 2 && r.length <= 2 && !FRAC_STOPWORDS.has(l.toLowerCase()) && !FRAC_STOPWORDS.has(r.toLowerCase())) return true;
       return false;
     }
 
@@ -836,31 +890,23 @@
       };
 
       let s = rawLine;
-
-      // 1. Explicit $$...$$ and $...$ LaTeX
       s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => pushTok(renderLatex(shorthandToLatex(tex), true)));
       s = s.replace(/\$([^$\n]+?)\$/g, (_, tex) => pushTok(renderLatex(shorthandToLatex(tex), false)));
-
-      // 2. Inline `code` spans (protected from auto-math)
       s = s.replace(/`([^`\n]+)`/g, (_, code) =>
-        pushTok(`<code class="px-1 py-0.5 bg-stoneSoft border border-ink/25 rounded-[2px] font-mono text-[0.88em]">${escapeHtml(code)}</code>`)
+        pushTok(`<code style="padding:0 3px;background:var(--bg-panel);border:1px solid var(--border);border-radius:2px;font-family:'JetBrains Mono',monospace;font-size:0.88em;">${escapeHtml(code)}</code>`)
       );
 
       if (autoMath) {
-        // 3. Parenthesized fractions: (...) / (...) or (...) / term or term / (...)
         let fracPass = true, fracGuard = 0;
         while (fracPass && fracGuard++ < 12) {
           fracPass = false;
           for (let i = 0; i < s.length; i++) {
             if (s[i] !== '/') continue;
-            // Find LHS
             let lEnd = i - 1;
             while (lEnd >= 0 && s[lEnd] === ' ') lEnd--;
             if (lEnd < 0) continue;
-            let lStart = -1;
-            let lhsIsParen = false;
+            let lStart = -1, lhsIsParen = false;
             if (s[lEnd] === ')') {
-              // Scan backwards for matching '('
               let d = 0;
               for (let j = lEnd; j >= 0; j--) {
                 if (s[j] === ')') d++;
@@ -874,12 +920,10 @@
             }
             if (lStart === -1 || lStart > lEnd) continue;
 
-            // Find RHS
             let rStart = i + 1;
             while (rStart < s.length && s[rStart] === ' ') rStart++;
             if (rStart >= s.length) continue;
-            let rEnd = -1;
-            let rhsIsParen = false;
+            let rEnd = -1, rhsIsParen = false;
             if (s[rStart] === '(') {
               rEnd = findMatchingParen(s, rStart);
               rhsIsParen = rEnd !== -1;
@@ -889,24 +933,19 @@
               rEnd = j - 1;
             }
             if (rEnd === -1 || rEnd < rStart) continue;
-
-            // Skip chained slashes like dates 12/02/2026
             if (s[rEnd + 1] === '/' || s[lStart - 1] === '/') continue;
 
             const rawL = s.slice(lStart, lEnd + 1);
             const rawR = s.slice(rStart, rEnd + 1);
             if (!lhsIsParen && !rhsIsParen && !isLikelyMathFraction(rawL, rawR)) continue;
 
-            const numLatex = shorthandToLatex(stripOuterParens(rawL));
-            const denLatex = shorthandToLatex(stripOuterParens(rawR));
-            const html = renderLatex(`\\frac{${numLatex}}{${denLatex}}`, false);
+            const html = renderLatex(`\\frac{${shorthandToLatex(stripOuterParens(rawL))}}{${shorthandToLatex(stripOuterParens(rawR))}}`, false);
             s = s.slice(0, lStart) + pushTok(html) + s.slice(rEnd + 1);
             fracPass = true;
             break;
           }
         }
 
-        // 4. Standalone balanced math functions: sqrt(...), cbrt(...), frac(a,b), root(n,x), abs(x)
         const fnList = ['sqrt', 'cbrt', 'frac', 'root', 'abs'];
         let fnPass = true, fnGuard = 0;
         while (fnPass && fnGuard++ < 15) {
@@ -919,8 +958,7 @@
               const closeIdx = findMatchingParen(s, openIdx);
               if (closeIdx !== -1) {
                 const fullCall = s.slice(m.index, closeIdx + 1);
-                const tex = shorthandToLatex(fullCall);
-                s = s.slice(0, m.index) + pushTok(renderLatex(tex, false)) + s.slice(closeIdx + 1);
+                s = s.slice(0, m.index) + pushTok(renderLatex(shorthandToLatex(fullCall), false)) + s.slice(closeIdx + 1);
                 fnPass = true;
                 break;
               }
@@ -928,22 +966,15 @@
           }
         }
 
-        // 5. LaTeX backslash symbols with optional sub/sup (e.g. \phi, \Delta, \pi, \alpha_1)
-        s = s.replace(/\\([A-Za-z]+)(?:_(\{[^}]+\}|\([^)]+\)|[A-Za-z0-9]+))?(?:\^(\{[^}]+\}|\([^)]+\)|-?[A-Za-z0-9]+))?/g, (match) => {
-          return pushTok(renderLatex(shorthandToLatex(match), false));
-        });
+        s = s.replace(/\\([A-Za-z]+)(?:_(\{[^}]+\}|\([^)]+\)|[A-Za-z0-9]+))?(?:\^(\{[^}]+\}|\([^)]+\)|-?[A-Za-z0-9]+))?/g, (match) =>
+          pushTok(renderLatex(shorthandToLatex(match), false))
+        );
 
-        // 6. Superscripts & Subscripts (e.g. ax^2, 10^-3, x^(n+1), h_t, P_d, H_2O, x_{i+1})
-        // Skip snake_case words like user_name (>=3 letters on both sides with bare underscore)
         s = s.replace(/\b([A-Za-z0-9]+)((?:\^\{[^}]+\}|\^\([^)]+\)|\^-?[A-Za-z0-9]+|_\{[^}]+\}|_\([^)]+\)|_[A-Za-z0-9]+)+)/g, (full, base, mods) => {
-          // Guard snake_case identifiers like user_id or my_var
-          if (/^_[A-Za-z]{2,}$/.test(mods) && base.length >= 3) {
-            return full;
-          }
+          if (/^_[A-Za-z]{2,}$/.test(mods) && base.length >= 3) return full;
           return pushTok(renderLatex(shorthandToLatex(full), false));
         });
 
-        // 7. ASCII math operators
         s = s.replace(/\+\-/g, '±')
              .replace(/<=/g, '≤')
              .replace(/>=/g, '≥')
@@ -953,31 +984,28 @@
              .replace(/->/g, '→');
       }
 
-      // 8. Escape plain text & apply Markdown bold / italic
       let out = escapeHtml(s);
       out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-
-      // 9. Restore tokens
       out = out.replace(/\uE000T(\d+)\uE001/g, (_, idx) => tokens[Number(idx)]);
       return out;
     }
 
     function formatRichText(text, autoMath = true) {
-      if (!text) return '<span class="opacity-40 italic">Empty</span>';
+      if (!text) return '<span style="opacity:0.45;font-style:italic;">Empty</span>';
       return String(text).split('\n').map(line => formatLine(line, autoMath)).join('<br>');
     }
 
     /*************************************************************************
-     * 3. APPLICATION STATE & UNDO/REDO
+     * 4. APPLICATION STATE & UNDO/REDO
      *************************************************************************/
     const state = {
       currentId: null,
-      title: TEMPLATES[0].title,
+      title: SIMPLE_EXAMPLE.title,
       nodes: [],
       edges: [],
       savedDiagrams: [],
-      selected: null, // { kind: 'node'|'edge', id: string }
+      selected: null,
       editingNodeId: null,
       pan: { x: 80, y: 40 },
       zoom: 1,
@@ -1000,8 +1028,7 @@
       edgeLabelsLayer: document.getElementById('edge-labels-layer'),
       nodesLayer: document.getElementById('nodes-layer'),
       zoomLevel: document.getElementById('zoom-level'),
-      legendModal: document.getElementById('legend-modal'),
-      legendBody: document.getElementById('legend-body'),
+      tooltip: document.getElementById('shape-hover-tooltip'),
       traceBar: document.getElementById('trace-bar'),
       traceBreadcrumbs: document.getElementById('trace-breadcrumbs'),
       traceStepType: document.getElementById('trace-step-type'),
@@ -1080,11 +1107,11 @@
     }
 
     /*************************************************************************
-     * 4. SHAPE SVG RENDERER & GEOMETRY
+     * 5. SHAPE SVG RENDERER & GEOMETRY
      *************************************************************************/
-    function buildShapeSvg(type, w, h, fill, dashed) {
+    function buildShapeSvg(type, w, h, fill, dashed, strokeColor = '#262626') {
       const dash = dashed ? 'stroke-dasharray="5 4"' : '';
-      const common = `fill="${fill}" stroke="#262626" stroke-width="1.6" ${dash} vector-effect="non-scaling-stroke"`;
+      const common = `fill="${fill}" stroke="${strokeColor}" stroke-width="1.6" ${dash} vector-effect="non-scaling-stroke"`;
       let inner = '';
       if (type === 'stadium') {
         const r = Math.min(w, h) / 2;
@@ -1097,13 +1124,13 @@
       } else if (type === 'subprocess') {
         inner = `
           <rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="3" ${common} />
-          <line x1="12" y1="1.5" x2="12" y2="${h - 1.5}" stroke="#262626" stroke-width="1.4" />
-          <line x1="${w - 12}" y1="1.5" x2="${w - 12}" y2="${h - 1.5}" stroke="#262626" stroke-width="1.4" />`;
+          <line x1="12" y1="1.5" x2="12" y2="${h - 1.5}" stroke="${strokeColor}" stroke-width="1.4" />
+          <line x1="${w - 12}" y1="1.5" x2="${w - 12}" y2="${h - 1.5}" stroke="${strokeColor}" stroke-width="1.4" />`;
       } else if (type === 'cylinder') {
         const ry = Math.min(11, h * 0.16);
         inner = `
           <path d="M 2 ${ry + 2} A ${(w - 4) / 2} ${ry} 0 0 1 ${w - 2} ${ry + 2} L ${w - 2} ${h - ry - 2} A ${(w - 4) / 2} ${ry} 0 0 1 2 ${h - ry - 2} Z" ${common} />
-          <ellipse cx="${w / 2}" cy="${ry + 2}" rx="${(w - 4) / 2}" ry="${ry}" fill="${fill}" stroke="#262626" stroke-width="1.5" />`;
+          <ellipse cx="${w / 2}" cy="${ry + 2}" rx="${(w - 4) / 2}" ry="${ry}" fill="${fill}" stroke="${strokeColor}" stroke-width="1.5" />`;
       } else if (type === 'circle') {
         inner = `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 - 2}" ry="${h / 2 - 2}" ${common} />`;
       } else {
@@ -1127,7 +1154,6 @@
       const scx = src.x + src.w / 2, scy = src.y + src.h / 2;
       const tcx = tgt.x + tgt.w / 2, tcy = tgt.y + tgt.h / 2;
       const dx = tcx - scx, dy = tcy - scy;
-
       let sp = edge.sourcePort || 'auto';
       let tp = edge.targetPort || 'auto';
 
@@ -1156,7 +1182,6 @@
       const v1 = portVector(sp);
       const v2 = portVector(tp);
 
-      // Slight offset for parallel/bidirectional edges
       if (siblingOffset !== 0) {
         const perpX = -v1.y * siblingOffset * 14;
         const perpY = v1.x * siblingOffset * 14;
@@ -1168,10 +1193,7 @@
       const route = edge.route || 'curved';
 
       if (route === 'straight') {
-        return {
-          d: `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`,
-          mid: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 }
-        };
+        return { d: `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`, mid: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 } };
       }
 
       if (route === 'elbow') {
@@ -1185,29 +1207,19 @@
         } else if ((sp === 'left' || sp === 'right') && (tp === 'left' || tp === 'right')) {
           const midX = (m1x + m2x) / 2;
           pts = [[p1.x, p1.y], [midX, p1.y], [midX, p2.y], [p2.x, p2.y]];
+        } else if (sp === 'left' || sp === 'right') {
+          pts = [[p1.x, p1.y], [p2.x, p1.y], [p2.x, p2.y]];
         } else {
-          if (sp === 'left' || sp === 'right') {
-            pts = [[p1.x, p1.y], [p2.x, p1.y], [p2.x, p2.y]];
-          } else {
-            pts = [[p1.x, p1.y], [p1.x, p2.y], [p2.x, p2.y]];
-          }
+          pts = [[p1.x, p1.y], [p1.x, p2.y], [p2.x, p2.y]];
         }
         const d = pts.map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt[0]} ${pt[1]}`).join(' ');
         const midIdx = Math.floor(pts.length / 2);
-        const mid = {
-          x: (pts[midIdx - 1][0] + pts[midIdx][0]) / 2,
-          y: (pts[midIdx - 1][1] + pts[midIdx][1]) / 2
-        };
-        return { d, mid };
+        return { d, mid: { x: (pts[midIdx - 1][0] + pts[midIdx][0]) / 2, y: (pts[midIdx - 1][1] + pts[midIdx][1]) / 2 } };
       }
 
-      // Smooth cubic Bézier curve
       const handle = Math.min(130, Math.max(36, dist * 0.42));
-      const c1x = p1.x + v1.x * handle;
-      const c1y = p1.y + v1.y * handle;
-      const c2x = p2.x + v2.x * handle;
-      const c2y = p2.y + v2.y * handle;
-      // Cubic Bézier midpoint at t = 0.5
+      const c1x = p1.x + v1.x * handle, c1y = p1.y + v1.y * handle;
+      const c2x = p2.x + v2.x * handle, c2y = p2.y + v2.y * handle;
       const mx = 0.125 * p1.x + 0.375 * c1x + 0.375 * c2x + 0.125 * p2.x;
       const my = 0.125 * p1.y + 0.375 * c1y + 0.375 * c2y + 0.125 * p2.y;
       return {
@@ -1217,7 +1229,7 @@
     }
 
     /*************************************************************************
-     * 5. RENDERING NODES & DYNAMIC EDGES
+     * 6. RENDERING NODES & DYNAMIC EDGES
      *************************************************************************/
     function applyWorldTransform() {
       dom.worldLayer.style.transform = `translate(${state.pan.x}px, ${state.pan.y}px) scale(${state.zoom})`;
@@ -1244,7 +1256,6 @@
         el.style.width = `${node.w}px`;
         el.style.height = `${node.h}px`;
 
-        // Shape padding so text fits comfortably inside diamonds/parallelograms/cylinders
         let padClass = 'px-3 py-2';
         if (node.type === 'diamond') padClass = 'px-7 py-5';
         else if (node.type === 'parallelogram') padClass = 'px-6 py-2';
@@ -1253,12 +1264,13 @@
         else if (node.type === 'circle') padClass = 'p-2';
 
         const sk = node.type === 'parallelogram' ? Math.min(22, node.w * 0.14) / 2 : 0;
+        const vis = resolveNodeVisuals(node.fill);
 
         el.innerHTML = `
           <div class="node-outline relative w-full h-full flex items-center justify-center">
-            ${buildShapeSvg(node.type, node.w, node.h, node.fill || '#FFFFFF', !!node.dashed)}
+            ${buildShapeSvg(node.type, node.w, node.h, vis.fill, !!node.dashed, vis.stroke)}
             <div class="node-content relative z-10 w-full h-full flex items-center justify-center text-center overflow-hidden ${padClass}"
-              style="font-size:${node.fontSize || 13}px;line-height:1.3;">
+              style="font-size:${node.fontSize || 13}px;line-height:1.3;color:${vis.text};">
               ${isEditing
                 ? `<textarea class="inline-textarea" data-inline-node="${node.id}">${escapeHtml(node.text)}</textarea>`
                 : `<div class="w-full break-words">${formatRichText(node.text, node.autoMath !== false)}</div>`
@@ -1272,16 +1284,13 @@
           </div>
         `;
 
-        // Attach Node Events
         el.addEventListener('mousedown', (e) => onNodeMouseDown(e, node));
         el.addEventListener('dblclick', (e) => {
           if (e.target.closest('.node-port') || e.target.closest('.resize-handle')) return;
           e.stopPropagation();
-          if (state.traceMode) return;
-          startInlineEdit(node.id);
+          if (!state.traceMode) startInlineEdit(node.id);
         });
 
-        // Inline textarea listeners
         if (isEditing) {
           const ta = el.querySelector('textarea');
           setTimeout(() => { ta.focus(); ta.select(); }, 0);
@@ -1302,18 +1311,14 @@
           ta.addEventListener('blur', () => finishInlineEdit());
         }
 
-        // Port drag-to-connect
         el.querySelectorAll('.node-port').forEach(portEl => {
           portEl.addEventListener('mousedown', (e) => {
             e.stopPropagation();
-            if (state.traceMode) return;
-            startConnecting(e, node.id, portEl.dataset.port);
+            if (!state.traceMode) startConnecting(e, node.id, portEl.dataset.port);
           });
         });
 
-        // Resize handle
-        const resEl = el.querySelector('.resize-handle');
-        resEl.addEventListener('mousedown', (e) => {
+        el.querySelector('.resize-handle').addEventListener('mousedown', (e) => {
           e.stopPropagation();
           startResizing(e, node);
         });
@@ -1327,7 +1332,6 @@
       dom.edgeLabelsLayer.innerHTML = '';
 
       const nodeMap = Object.fromEntries(state.nodes.map(n => [n.id, n]));
-      // Detect parallel / bidirectional edges between same pair
       const pairCounts = {};
       state.edges.forEach(e => {
         const key = [e.from, e.to].sort().join('::');
@@ -1366,8 +1370,7 @@
 
         hit.addEventListener('mousedown', (e) => {
           e.stopPropagation();
-          if (state.traceMode) return;
-          selectItem('edge', edge.id);
+          if (!state.traceMode) selectItem('edge', edge.id);
         });
         hit.addEventListener('dblclick', (e) => {
           e.stopPropagation();
@@ -1381,7 +1384,6 @@
         g.appendChild(hit);
         dom.edgesGroup.appendChild(g);
 
-        // Edge Label Pill (supports auto-math & markdown!)
         if (edge.label && edge.label.trim()) {
           const pill = document.createElement('div');
           pill.className = `edge-label-pill ${isSelected ? 'selected' : ''}`;
@@ -1390,8 +1392,7 @@
           pill.innerHTML = formatRichText(edge.label, true);
           pill.addEventListener('mousedown', (e) => {
             e.stopPropagation();
-            if (state.traceMode) return;
-            selectItem('edge', edge.id);
+            if (!state.traceMode) selectItem('edge', edge.id);
           });
           pill.addEventListener('dblclick', (e) => {
             e.stopPropagation();
@@ -1406,7 +1407,7 @@
     }
 
     /*************************************************************************
-     * 6. INTERACTION ENGINE (DRAG, CONNECT, RESIZE, PAN, ZOOM, INLINE EDIT)
+     * 7. INTERACTION ENGINE (DRAG, CONNECT, RESIZE, PAN, ZOOM, INLINE EDIT)
      *************************************************************************/
     let dragOp = null;
 
@@ -1423,15 +1424,8 @@
       if (e.target.closest('.node-port') || e.target.closest('.resize-handle') || e.target.closest('textarea')) return;
       e.stopPropagation();
 
-      if (state.traceMode) {
-        startTraceFrom(node.id);
-        return;
-      }
-
-      if (state.editingNodeId && state.editingNodeId !== node.id) {
-        finishInlineEdit();
-      }
-
+      if (state.traceMode) { startTraceFrom(node.id); return; }
+      if (state.editingNodeId && state.editingNodeId !== node.id) finishInlineEdit();
       selectItem('node', node.id);
 
       dragOp = {
@@ -1461,12 +1455,7 @@
       document.body.classList.add('connecting');
       const srcNode = state.nodes.find(n => n.id === fromNodeId);
       const startPt = getPortCoords(srcNode, fromPort);
-      dragOp = {
-        kind: 'connect',
-        fromNodeId,
-        fromPort,
-        startPt
-      };
+      dragOp = { kind: 'connect', fromNodeId, fromPort, startPt };
       dom.tempEdge.classList.remove('hidden');
       dom.tempEdge.setAttribute('d', `M ${startPt.x} ${startPt.y} L ${startPt.x} ${startPt.y}`);
     }
@@ -1488,7 +1477,6 @@
 
     window.addEventListener('mousemove', (e) => {
       if (!dragOp) return;
-
       if (dragOp.kind === 'pan') {
         state.pan.x = dragOp.origPanX + (e.clientX - dragOp.startMouseX);
         state.pan.y = dragOp.origPanY + (e.clientY - dragOp.startMouseY);
@@ -1501,12 +1489,8 @@
 
         dragOp.node.x = snapVal(dragOp.origX + dx);
         dragOp.node.y = snapVal(dragOp.origY + dy);
-
         const el = dom.nodesLayer.querySelector(`[data-node-id="${dragOp.node.id}"]`);
-        if (el) {
-          el.style.left = `${dragOp.node.x}px`;
-          el.style.top = `${dragOp.node.y}px`;
-        }
+        if (el) { el.style.left = `${dragOp.node.x}px`; el.style.top = `${dragOp.node.y}px`; }
         renderEdges();
       } else if (dragOp.kind === 'resize-node') {
         const dx = (e.clientX - dragOp.startMouseX) / state.zoom;
@@ -1525,23 +1509,18 @@
         const pt = screenToWorld(e.clientX, e.clientY);
         const { x: x1, y: y1 } = dragOp.startPt;
         const v1 = portVector(dragOp.fromPort);
-        const dist = Math.hypot(pt.x - x1, pt.y - y1);
-        const h = Math.min(110, Math.max(25, dist * 0.4));
-        const d = `M ${x1} ${y1} C ${x1 + v1.x * h} ${y1 + v1.y * h}, ${pt.x} ${pt.y}, ${pt.x} ${pt.y}`;
-        dom.tempEdge.setAttribute('d', d);
+        const h = Math.min(110, Math.max(25, Math.hypot(pt.x - x1, pt.y - y1) * 0.4));
+        dom.tempEdge.setAttribute('d', `M ${x1} ${y1} C ${x1 + v1.x * h} ${y1 + v1.y * h}, ${pt.x} ${pt.y}, ${pt.x} ${pt.y}`);
       }
     });
 
     window.addEventListener('mouseup', (e) => {
       if (!dragOp) return;
-
       if (dragOp.kind === 'move-node' || dragOp.kind === 'resize-node') {
         if (dragOp.moved) pushHistory();
       } else if (dragOp.kind === 'connect') {
         document.body.classList.remove('connecting');
         dom.tempEdge.classList.add('hidden');
-
-        // Detect drop target (specific port or node body)
         const targetPortEl = e.target.closest('.node-port');
         const targetNodeEl = e.target.closest('.flow-node');
         if (targetNodeEl) {
@@ -1562,30 +1541,26 @@
             pushHistory();
             selectItem('edge', newEdge.id);
             renderEdges();
-            showToast('Connected! Type a label in the side editor if needed.');
+            showToast('Connected! Edit label in the side panel if needed.');
           }
         }
       }
       dragOp = null;
     });
 
-    // Cursor-centered wheel zoom
     dom.canvasContainer.addEventListener('wheel', (e) => {
       e.preventDefault();
       const rect = dom.canvasContainer.getBoundingClientRect();
       const mouseX = e.clientX - rect.left;
       const mouseY = e.clientY - rect.top;
       const oldZoom = state.zoom;
-      const factor = e.deltaY < 0 ? 1.1 : 0.9;
-      const newZoom = Math.min(2.5, Math.max(0.25, oldZoom * factor));
-
+      const newZoom = Math.min(2.5, Math.max(0.25, oldZoom * (e.deltaY < 0 ? 1.1 : 0.9)));
       state.pan.x = mouseX - ((mouseX - state.pan.x) / oldZoom) * newZoom;
       state.pan.y = mouseY - ((mouseY - state.pan.y) / oldZoom) * newZoom;
       state.zoom = newZoom;
       applyWorldTransform();
     }, { passive: false });
 
-    // Drag-and-drop from left shape palette onto canvas
     dom.canvasContainer.addEventListener('dragover', (e) => {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
@@ -1594,7 +1569,6 @@
     dom.canvasContainer.addEventListener('drop', (e) => {
       e.preventDefault();
       const shapeType = e.dataTransfer.getData('text/mermaid-shape');
-      if (!shapeType) return;
       const def = SHAPE_DEFS.find(s => s.type === shapeType);
       if (!def) return;
       const pt = screenToWorld(e.clientX, e.clientY);
@@ -1641,7 +1615,7 @@
     }
 
     /*************************************************************************
-     * 7. RIGHT SIDEBAR INSPECTOR
+     * 8. RIGHT SIDEBAR INSPECTOR
      *************************************************************************/
     function syncInspector() {
       dom.inspEmpty.classList.add('hidden');
@@ -1666,7 +1640,7 @@
         dom.inspNodeText.value = node.text;
         dom.inspAutoMath.checked = node.autoMath !== false;
         dom.inspNodeShape.value = node.type;
-        dom.inspCustomColor.value = node.fill || '#FFFFFF';
+        dom.inspCustomColor.value = resolveNodeVisuals(node.fill).fill;
       } else if (state.selected.kind === 'edge') {
         const edge = state.edges.find(e => e.id === state.selected.id);
         if (!edge) { dom.inspEmpty.classList.remove('hidden'); return; }
@@ -1720,7 +1694,7 @@
     }
 
     /*************************************************************************
-     * 8. AUTO-LAYOUT & FIT VIEW
+     * 9. AUTO-LAYOUT, FIT VIEW & TRACE MODE
      *************************************************************************/
     function autoLayout() {
       if (!state.nodes.length) return;
@@ -1739,14 +1713,10 @@
           if (!visited.has(e.to)) queue.push({ id: e.to, level: level + 1 });
         });
       }
-      // Include disconnected nodes
       state.nodes.forEach(n => { if (levelMap[n.id] === undefined) levelMap[n.id] = 0; });
 
       const byLevel = {};
-      state.nodes.forEach(n => {
-        const lv = levelMap[n.id];
-        (byLevel[lv] = byLevel[lv] || []).push(n);
-      });
+      state.nodes.forEach(n => { (byLevel[levelMap[n.id]] = byLevel[levelMap[n.id]] || []).push(n); });
 
       let curY = 40;
       Object.keys(byLevel).map(Number).sort((a, b) => a - b).forEach(lv => {
@@ -1779,16 +1749,13 @@
       const maxY = Math.max(...state.nodes.map(n => n.y + n.h));
       const bw = Math.max(100, maxX - minX + 120);
       const bh = Math.max(100, maxY - minY + 120);
-      const z = Math.min(1.2, Math.max(0.35, Math.min(rect.width / bw, rect.height / bh)));
+      const z = Math.min(1.15, Math.max(0.35, Math.min(rect.width / bw, rect.height / bh)));
       state.zoom = z;
       state.pan.x = (rect.width - (maxX - minX) * z) / 2 - minX * z;
       state.pan.y = (rect.height - (maxY - minY) * z) / 2 - minY * z;
       applyWorldTransform();
     }
 
-    /*************************************************************************
-     * 9. TRACE / WALKTHROUGH MODE
-     *************************************************************************/
     function toggleTraceMode() {
       state.traceMode = !state.traceMode;
       const btn = document.getElementById('btn-trace-mode');
@@ -1796,7 +1763,8 @@
         finishInlineEdit();
         selectItem(null, null);
         btn.classList.remove('bg-butter');
-        btn.classList.add('bg-ink', 'text-white');
+        btn.style.backgroundColor = 'var(--ink)';
+        btn.style.color = 'var(--bg-canvas)';
         dom.traceBar.classList.remove('hidden');
 
         const incoming = new Set(state.edges.map(e => e.to));
@@ -1805,17 +1773,15 @@
         else { dom.traceCurrentLabel.textContent = 'Canvas is empty.'; dom.traceOptions.innerHTML = ''; }
       } else {
         btn.classList.add('bg-butter');
-        btn.classList.remove('bg-ink', 'text-white');
+        btn.style.backgroundColor = '';
+        btn.style.color = '';
         dom.traceBar.classList.add('hidden');
         state.traceHistory = [];
         clearTraceHighlights();
       }
     }
 
-    function startTraceFrom(nodeId) {
-      state.traceHistory = [nodeId];
-      renderTraceStep();
-    }
+    function startTraceFrom(nodeId) { state.traceHistory = [nodeId]; renderTraceStep(); }
 
     function renderTraceStep() {
       if (!state.traceHistory.length) return;
@@ -1868,7 +1834,7 @@
     }
 
     /*************************************************************************
-     * 10. PERSISTENCE & EXPORTS (PNG, SVG, MMD, JSON)
+     * 10. PERSISTENCE & CRISP HD EXPORTS (PNG, SVG, MMD, JSON)
      *************************************************************************/
     function loadSavedList() {
       try { state.savedDiagrams = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
@@ -1897,18 +1863,18 @@
       dom.savedCount.textContent = state.savedDiagrams.length;
       dom.savedList.innerHTML = '';
       if (!state.savedDiagrams.length) {
-        dom.savedList.innerHTML = '<div class="text-[11px] font-mono text-neutral-500 p-2 border border-dashed border-ink rounded-[2px]">No saved diagrams yet.</div>';
+        dom.savedList.innerHTML = '<div class="text-[11px] font-mono text-muted p-2 border border-dashed border-line rounded-[2px]">No saved diagrams yet.</div>';
         return;
       }
       state.savedDiagrams.forEach(item => {
         const card = document.createElement('div');
         const active = item.id === state.currentId;
-        card.className = `p-2 border border-ink rounded-[3px] cursor-pointer ${active ? 'bg-butter' : 'bg-white hover:bg-canvas'}`;
+        card.className = `p-2 border border-line rounded-[3px] cursor-pointer ${active ? 'bg-butter' : 'bg-surface hover:bg-hoverBg'}`;
         card.innerHTML = `
           <div class="font-semibold text-xs truncate">${escapeHtml(item.title)}</div>
           <div class="flex items-center justify-between mt-1">
-            <span class="text-[10px] font-mono text-neutral-600">${item.nodes.length} shapes · ${item.date}</span>
-            <button data-del="1" class="px-1.5 py-0.5 text-[10px] font-mono border border-ink bg-coral rounded-[2px]">✕</button>
+            <span class="text-[10px] font-mono text-muted">${item.nodes.length} shapes · ${item.date}</span>
+            <button data-del="1" class="px-1.5 py-0.5 text-[10px] font-mono border border-line bg-coral rounded-[2px]">✕</button>
           </div>`;
         card.addEventListener('click', (e) => {
           if (e.target.dataset.del) {
@@ -1955,25 +1921,152 @@
 
     function slugify(s) { return (s || 'mermaid').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); }
 
+    // Tight-cropped, unzoomed, 4x high-DPI PNG export (fixes blurriness & clipping)
     async function exportPng() {
+      if (!state.nodes.length) { showToast('Nothing to export'); return; }
+      finishInlineEdit();
       selectItem(null, null);
       if (typeof htmlToImage === 'undefined') { showToast('PNG exporter unavailable offline'); return; }
+
+      const theme = getThemeTokens();
+      const pad = 56;
+      const nodeMap = Object.fromEntries(state.nodes.map(n => [n.id, n]));
+
+      // Compute exact bounding box across nodes and edge midpoints
+      let minX = Math.min(...state.nodes.map(n => n.x));
+      let minY = Math.min(...state.nodes.map(n => n.y));
+      let maxX = Math.max(...state.nodes.map(n => n.x + n.w));
+      let maxY = Math.max(...state.nodes.map(n => n.y + n.h));
+
+      state.edges.forEach(e => {
+        const s = nodeMap[e.from], t = nodeMap[e.to];
+        if (!s || !t) return;
+        const { mid } = computeEdgeGeometry(e, s, t, 0);
+        minX = Math.min(minX, mid.x - 70);
+        minY = Math.min(minY, mid.y - 24);
+        maxX = Math.max(maxX, mid.x + 70);
+        maxY = Math.max(maxY, mid.y + 24);
+      });
+
+      const originX = Math.floor(minX - pad);
+      const originY = Math.floor(minY - pad);
+      const exportW = Math.ceil(maxX - minX + pad * 2);
+      const exportH = Math.ceil(maxY - minY + pad * 2);
+
+      // 4x crisp scale, safely capped at 6400px max dimension to stay low-RAM
+      const maxDim = Math.max(exportW, exportH);
+      const pixelRatio = Math.max(2, Math.min(4, Math.floor((6400 / maxDim) * 10) / 10));
+
+      // Build clean offscreen export stage at true 1:1 scale
+      const stage = document.createElement('div');
+      stage.style.cssText = `
+        position: fixed;
+        left: -100000px;
+        top: 0;
+        width: ${exportW}px;
+        height: ${exportH}px;
+        background: ${theme.canvasBg};
+        color: ${theme.ink};
+        font-family: "Space Grotesk", sans-serif;
+        overflow: hidden;
+        pointer-events: none;
+      `;
+
+      // Tightly bounded SVG for crisp vector edges & arrows
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('width', exportW);
+      svg.setAttribute('height', exportH);
+      svg.setAttribute('viewBox', `${originX} ${originY} ${exportW} ${exportH}`);
+      svg.style.cssText = 'position:absolute;left:0;top:0;';
+      svg.innerHTML = `
+        <defs>
+          <marker id="exp-ae" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="${theme.ink}" />
+          </marker>
+          <marker id="exp-as" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="${theme.ink}" />
+          </marker>
+        </defs>`;
+
+      const pairCounts = {}, pairSeen = {};
+      state.edges.forEach(e => { const k = [e.from, e.to].sort().join('::'); pairCounts[k] = (pairCounts[k] || 0) + 1; });
+
+      state.edges.forEach(e => {
+        const s = nodeMap[e.from], t = nodeMap[e.to];
+        if (!s || !t) return;
+        const k = [e.from, e.to].sort().join('::');
+        const idx = pairSeen[k] || 0; pairSeen[k] = idx + 1;
+        const offset = pairCounts[k] > 1 ? (idx - (pairCounts[k] - 1) / 2) : 0;
+        const { d } = computeEdgeGeometry(e, s, t, offset);
+        const p = document.createElementNS(svgNS, 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('fill', 'none');
+        p.setAttribute('stroke', theme.ink);
+        p.setAttribute('stroke-width', '1.75');
+        if (e.dashed) p.setAttribute('stroke-dasharray', '6 4');
+        const arrow = e.arrow || 'end';
+        if (arrow === 'end' || arrow === 'both') p.setAttribute('marker-end', 'url(#exp-ae)');
+        if (arrow === 'both') p.setAttribute('marker-start', 'url(#exp-as)');
+        svg.appendChild(p);
+      });
+      stage.appendChild(svg);
+
+      // Cloned nodes & edge labels shifted cleanly into the stage
+      const contentWrap = document.createElement('div');
+      contentWrap.style.cssText = `position:absolute;left:${-originX}px;top:${-originY}px;width:0;height:0;`;
+
+      const nodesClone = dom.nodesLayer.cloneNode(true);
+      nodesClone.querySelectorAll('.node-port, .resize-handle').forEach(el => el.remove());
+      nodesClone.querySelectorAll('.flow-node').forEach(el => el.classList.remove('selected', 'trace-dimmed', 'trace-active'));
+      contentWrap.appendChild(nodesClone);
+
+      const labelsClone = dom.edgeLabelsLayer.cloneNode(true);
+      labelsClone.querySelectorAll('.edge-label-pill').forEach(el => el.classList.remove('selected'));
+      contentWrap.appendChild(labelsClone);
+
+      stage.appendChild(contentWrap);
+      document.body.appendChild(stage);
+
       try {
-        const dataUrl = await htmlToImage.toPng(dom.canvasContainer, { pixelRatio: 2, backgroundColor: '#FAF8F3' });
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        let dataUrl;
+        try {
+          dataUrl = await htmlToImage.toPng(stage, {
+            width: exportW,
+            height: exportH,
+            pixelRatio,
+            backgroundColor: theme.canvasBg
+          });
+        } catch {
+          // Fallback if local file:// blocks cross-origin CSS font rules
+          dataUrl = await htmlToImage.toPng(stage, {
+            width: exportW,
+            height: exportH,
+            pixelRatio,
+            backgroundColor: theme.canvasBg,
+            skipFonts: true
+          });
+        }
         const a = document.createElement('a');
-        a.href = dataUrl; a.download = `${slugify(state.title)}.png`; a.click();
-        showToast('Exported 2x PNG');
-      } catch (err) {
+        a.href = dataUrl;
+        a.download = `${slugify(state.title)}.png`;
+        a.click();
+        showToast(`Exported crisp ${pixelRatio}x PNG`);
+      } catch {
         showToast('PNG export failed (try SVG)');
+      } finally {
+        stage.remove();
       }
     }
 
     function exportSvg() {
       if (!state.nodes.length) return;
-      const minX = Math.min(...state.nodes.map(n => n.x)) - 40;
-      const minY = Math.min(...state.nodes.map(n => n.y)) - 40;
-      const maxX = Math.max(...state.nodes.map(n => n.x + n.w)) + 40;
-      const maxY = Math.max(...state.nodes.map(n => n.y + n.h)) + 40;
+      const theme = getThemeTokens();
+      const minX = Math.min(...state.nodes.map(n => n.x)) - 48;
+      const minY = Math.min(...state.nodes.map(n => n.y)) - 48;
+      const maxX = Math.max(...state.nodes.map(n => n.x + n.w)) + 48;
+      const maxY = Math.max(...state.nodes.map(n => n.y + n.h)) + 48;
       const vw = maxX - minX, vh = maxY - minY;
       const nodeMap = Object.fromEntries(state.nodes.map(n => [n.id, n]));
 
@@ -1985,31 +2078,32 @@
         const dash = e.dashed ? 'stroke-dasharray="6 4"' : '';
         const me = (e.arrow !== 'none') ? 'marker-end="url(#ae)"' : '';
         const ms = (e.arrow === 'both') ? 'marker-start="url(#as)"' : '';
-        edgesSvg += `<path d="${d}" fill="none" stroke="#262626" stroke-width="1.75" ${dash} ${me} ${ms} />`;
+        edgesSvg += `<path d="${d}" fill="none" stroke="${theme.ink}" stroke-width="1.75" ${dash} ${me} ${ms} />`;
         if (e.label) {
-          edgesSvg += `<text x="${mid.x}" y="${mid.y - 4}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="11" fill="#262626">${escapeHtml(e.label)}</text>`;
+          edgesSvg += `<text x="${mid.x}" y="${mid.y - 4}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="11" fill="${theme.ink}">${escapeHtml(e.label)}</text>`;
         }
       });
 
       let nodesSvg = '';
       state.nodes.forEach(n => {
-        const shapeInner = buildShapeSvg(n.type, n.w, n.h, n.fill || '#FFFFFF', !!n.dashed);
+        const vis = resolveNodeVisuals(n.fill);
+        const shapeInner = buildShapeSvg(n.type, n.w, n.h, vis.fill, !!n.dashed, vis.stroke);
         const lines = String(n.text || '').split('\n');
         const textLines = lines.map((ln, idx) =>
           `<tspan x="${n.w / 2}" dy="${idx === 0 ? 0 : 16}">${escapeHtml(ln)}</tspan>`
         ).join('');
         nodesSvg += `<g transform="translate(${n.x},${n.y})">
           <svg width="${n.w}" height="${n.h}" viewBox="0 0 ${n.w} ${n.h}">${shapeInner.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
-          <text x="${n.w / 2}" y="${n.h / 2 - (lines.length - 1) * 7 + 4}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="${n.fontSize || 13}" fill="#262626">${textLines}</text>
+          <text x="${n.w / 2}" y="${n.h / 2 - (lines.length - 1) * 7 + 4}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="${n.fontSize || 13}" fill="${vis.text}">${textLines}</text>
         </g>`;
       });
 
       const svgDoc = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${vw}" height="${vh}" viewBox="${minX} ${minY} ${vw} ${vh}">
-  <rect x="${minX}" y="${minY}" width="${vw}" height="${vh}" fill="#FAF8F3"/>
+  <rect x="${minX}" y="${minY}" width="${vw}" height="${vh}" fill="${theme.canvasBg}"/>
   <defs>
-    <marker id="ae" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#262626"/></marker>
-    <marker id="as" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="#262626"/></marker>
+    <marker id="ae" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="${theme.ink}"/></marker>
+    <marker id="as" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="${theme.ink}"/></marker>
   </defs>
   ${edgesSvg}
   ${nodesSvg}
@@ -2053,7 +2147,7 @@
     }
 
     /*************************************************************************
-     * 11. UI INITIALIZATION & EVENT BINDINGS
+     * 11. PALETTE, HOVER TOOLTIPS, SWATCHES & UI BINDINGS
      *************************************************************************/
     let toastTimer = null;
     function showToast(msg) {
@@ -2064,25 +2158,53 @@
     }
 
     let addCascade = 0;
-    function initUI() {
-      // Populate Shape Palette & Legend
+    function showShapeTooltip(def, anchorRect) {
+      const vis = resolveNodeVisuals(def.defaultFill);
+      dom.tooltip.innerHTML = `
+        <div class="flex items-center gap-2.5 mb-2">
+          <div class="w-11 h-7 relative shrink-0">${buildShapeSvg(def.type, 44, 28, vis.fill, false, vis.stroke)}</div>
+          <div>
+            <div class="font-bold text-xs text-ink">${def.name}</div>
+            <div class="text-[10px] font-mono text-muted">${def.shortMeaning}</div>
+          </div>
+        </div>
+        <div class="text-[11px] leading-snug text-ink mb-1.5">${def.fullDesc}</div>
+        <div class="text-[10px] font-mono text-muted border-t border-line/40 pt-1.5">${def.example}</div>
+      `;
+      dom.tooltip.classList.remove('hidden');
+      const tipH = dom.tooltip.offsetHeight || 120;
+      const top = Math.max(56, Math.min(window.innerHeight - tipH - 12, anchorRect.top));
+      dom.tooltip.style.left = `${anchorRect.right + 10}px`;
+      dom.tooltip.style.top = `${top}px`;
+    }
+
+    function hideShapeTooltip() {
+      dom.tooltip.classList.add('hidden');
+    }
+
+    function renderPalette() {
       const paletteEl = document.getElementById('shape-palette');
+      paletteEl.innerHTML = '';
       SHAPE_DEFS.forEach(def => {
-        // Palette draggable card
+        const vis = resolveNodeVisuals(def.defaultFill);
         const card = document.createElement('div');
         card.draggable = true;
-        card.className = 'p-2 bg-white border border-ink rounded-[3px] hover:bg-canvas cursor-grab active:cursor-grabbing flex items-center gap-2.5';
+        card.className = 'p-2 bg-surface border border-line rounded-[3px] hover:bg-hoverBg cursor-grab active:cursor-grabbing flex items-center gap-2.5';
         card.innerHTML = `
-          <div class="w-11 h-8 relative shrink-0">${buildShapeSvg(def.type, 44, 32, def.defaultFill, false)}</div>
+          <div class="w-11 h-8 relative shrink-0">${buildShapeSvg(def.type, 44, 32, vis.fill, false, vis.stroke)}</div>
           <div class="min-w-0">
             <div class="font-semibold text-xs leading-tight">${def.name}</div>
-            <div class="text-[10px] font-mono text-neutral-600 truncate">${def.shortMeaning}</div>
+            <div class="text-[10px] font-mono text-muted truncate">${def.shortMeaning}</div>
           </div>`;
+        card.addEventListener('mouseenter', () => showShapeTooltip(def, card.getBoundingClientRect()));
+        card.addEventListener('mouseleave', hideShapeTooltip);
         card.addEventListener('dragstart', (e) => {
+          hideShapeTooltip();
           e.dataTransfer.setData('text/mermaid-shape', def.type);
           e.dataTransfer.effectAllowed = 'copy';
         });
         card.addEventListener('click', () => {
+          hideShapeTooltip();
           const rect = dom.canvasContainer.getBoundingClientRect();
           const cx = (rect.width / 2 - state.pan.x) / state.zoom - def.defaultW / 2 + (addCascade * 24) % 120;
           const cy = (rect.height / 2 - state.pan.y) / state.zoom - def.defaultH / 2 + (addCascade * 24) % 120;
@@ -2090,35 +2212,39 @@
           addNode(def, snapVal(cx), snapVal(cy));
         });
         paletteEl.appendChild(card);
-
-        // Legend item
-        const leg = document.createElement('div');
-        leg.className = 'flex items-start gap-2.5 pb-2 border-b border-ink/20 last:border-b-0 last:pb-0';
-        leg.innerHTML = `
-          <div class="w-12 h-8 relative shrink-0 mt-0.5">${buildShapeSvg(def.type, 48, 32, def.defaultFill, false)}</div>
-          <div class="min-w-0">
-            <div class="font-bold text-xs">${def.name}</div>
-            <div class="text-[11px] text-neutral-700 leading-snug mt-0.5">${def.legendDesc}</div>
-            <div class="text-[10px] font-mono text-neutral-500 mt-0.5">${def.example}</div>
-          </div>`;
-        dom.legendBody.appendChild(leg);
       });
+    }
 
-      // Templates
-      const tplList = document.getElementById('template-list');
-      TEMPLATES.forEach(tpl => {
+    function renderSwatches() {
+      const swBox = document.getElementById('insp-color-swatches');
+      swBox.innerHTML = '';
+      const dark = isDarkMode();
+      COLOR_SWATCHES.forEach(sw => {
+        const hex = dark ? sw.dark : sw.light;
         const b = document.createElement('button');
-        b.className = 'w-full text-left p-2 bg-white border border-ink rounded-[3px] hover:bg-canvas';
-        b.innerHTML = `<div class="font-semibold text-xs">${tpl.title}</div><div class="text-[10px] font-mono text-neutral-600 mt-0.5">${tpl.desc}</div>`;
-        b.addEventListener('click', () => loadDiagram(null, tpl.title, tpl.nodes, tpl.edges));
-        tplList.appendChild(b);
+        b.className = 'h-7 border border-line rounded-[2px] text-[10px] font-mono';
+        b.style.backgroundColor = hex;
+        b.style.color = hexLuminance(hex) < 135 ? '#EAEAEA' : '#222222';
+        b.textContent = sw.name.slice(0, 3);
+        b.addEventListener('click', () => {
+          const n = state.nodes.find(x => x.id === state.selected?.id);
+          if (!n) return;
+          // Store canonical light hex so diagrams adapt cleanly when toggling themes
+          n.fill = sw.light;
+          dom.inspCustomColor.value = hex;
+          pushHistory();
+          renderNodes();
+        });
+        swBox.appendChild(b);
       });
+    }
 
-      // Inspector Math Bars
+    function initUI() {
+      // Populate Toggleable Math Bars
       const nodeMathBar = document.getElementById('insp-math-bar');
       MATH_SNIPPETS.forEach(sn => {
         const b = document.createElement('button');
-        b.className = 'nb-btn px-1.5 h-6 font-mono text-[11px] bg-canvas hover:bg-butter';
+        b.className = 'nb-btn px-1.5 h-6 font-mono text-[11px] bg-surface';
         b.textContent = sn.label;
         b.title = `Insert ${sn.insert}`;
         b.addEventListener('click', () => insertIntoField(dom.inspNodeText, sn.insert));
@@ -2126,31 +2252,25 @@
       });
 
       const edgeMathBar = document.getElementById('insp-edge-math-bar');
-      EDGE_SNIPPETS.forEach(sn => {
+      EDGE_MATH_SNIPPETS.forEach(sn => {
         const b = document.createElement('button');
-        b.className = 'nb-btn px-1.5 h-6 font-mono text-[10px] bg-canvas hover:bg-butter';
+        b.className = 'nb-btn px-1.5 h-6 font-mono text-[10px] bg-surface';
         b.textContent = sn;
         b.addEventListener('click', () => insertIntoField(dom.inspEdgeLabel, sn));
         edgeMathBar.appendChild(b);
       });
 
-      // Inspector Color Swatches
-      const swBox = document.getElementById('insp-color-swatches');
-      PASTEL_SWATCHES.forEach(sw => {
-        const b = document.createElement('button');
-        b.className = 'h-7 border border-ink rounded-[2px] text-[10px] font-mono';
-        b.style.backgroundColor = sw.hex;
-        b.textContent = sw.name.slice(0, 3);
-        b.addEventListener('click', () => {
-          const n = state.nodes.find(x => x.id === state.selected?.id);
-          if (!n) return;
-          n.fill = sw.hex;
-          dom.inspCustomColor.value = sw.hex;
-          pushHistory();
-          renderNodes();
+      // Math Drawer Toggles (collapsed by default)
+      const toggleDrawer = (btnId, drawerId, chevId) => {
+        document.getElementById(btnId).addEventListener('click', () => {
+          const drawer = document.getElementById(drawerId);
+          const chev = document.getElementById(chevId);
+          const hidden = drawer.classList.toggle('hidden');
+          chev.textContent = hidden ? '▸' : '▾';
         });
-        swBox.appendChild(b);
-      });
+      };
+      toggleDrawer('btn-toggle-node-math', 'node-math-drawer', 'node-math-chevron');
+      toggleDrawer('btn-toggle-edge-math', 'edge-math-drawer', 'edge-math-chevron');
 
       // Sidebar Tabs
       const tabShapes = document.getElementById('tab-shapes');
@@ -2158,13 +2278,13 @@
       const panelShapes = document.getElementById('panel-shapes');
       const panelLibrary = document.getElementById('panel-library');
       tabShapes.addEventListener('click', () => {
-        tabShapes.classList.add('bg-butter'); tabShapes.classList.remove('bg-white');
-        tabLibrary.classList.remove('bg-butter'); tabLibrary.classList.add('bg-white');
+        tabShapes.classList.add('bg-butter'); tabShapes.classList.remove('bg-surface');
+        tabLibrary.classList.remove('bg-butter'); tabLibrary.classList.add('bg-surface');
         panelShapes.classList.remove('hidden'); panelLibrary.classList.add('hidden');
       });
       tabLibrary.addEventListener('click', () => {
-        tabLibrary.classList.add('bg-butter'); tabLibrary.classList.remove('bg-white');
-        tabShapes.classList.remove('bg-butter'); tabShapes.classList.add('bg-white');
+        tabLibrary.classList.add('bg-butter'); tabLibrary.classList.remove('bg-surface');
+        tabShapes.classList.remove('bg-butter'); tabShapes.classList.add('bg-surface');
         panelLibrary.classList.remove('hidden'); panelShapes.classList.add('hidden');
       });
 
@@ -2228,6 +2348,17 @@
       });
       dom.inspEdgeLabel.addEventListener('change', () => pushHistory());
 
+      document.querySelectorAll('[data-quickedge]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const e = state.edges.find(x => x.id === state.selected?.id);
+          if (!e) return;
+          e.label = btn.dataset.quickedge;
+          dom.inspEdgeLabel.value = e.label;
+          pushHistory();
+          renderEdges();
+        });
+      });
+
       document.querySelectorAll('[data-edgeroute]').forEach(btn => {
         btn.addEventListener('click', () => {
           const e = state.edges.find(x => x.id === state.selected?.id);
@@ -2271,11 +2402,10 @@
         state.snapToGrid = !state.snapToGrid;
         e.currentTarget.textContent = `Grid: ${state.snapToGrid ? 'On' : 'Off'}`;
         e.currentTarget.classList.toggle('bg-stoneSoft', state.snapToGrid);
-        e.currentTarget.classList.toggle('bg-white', !state.snapToGrid);
+        e.currentTarget.classList.toggle('bg-surface', !state.snapToGrid);
       });
       document.getElementById('btn-auto-layout').addEventListener('click', autoLayout);
-      document.getElementById('btn-legend').addEventListener('click', () => dom.legendModal.classList.toggle('hidden'));
-      document.getElementById('btn-close-legend').addEventListener('click', () => dom.legendModal.classList.add('hidden'));
+      document.getElementById('btn-theme').addEventListener('click', () => applyTheme(!isDarkMode()));
       document.getElementById('btn-trace-mode').addEventListener('click', toggleTraceMode);
       document.getElementById('btn-trace-close').addEventListener('click', toggleTraceMode);
       document.getElementById('btn-trace-back').addEventListener('click', () => {
@@ -2289,6 +2419,9 @@
         loadDiagram(null, 'Untitled Diagram', [
           { id: nextId('n'), type: 'stadium', x: 300, y: 80, w: 165, h: 52, text: 'Start', fill: '#EDE9FE', dashed: false, fontSize: 13, autoMath: true }
         ], []);
+      });
+      document.getElementById('btn-load-example').addEventListener('click', () => {
+        loadDiagram(null, SIMPLE_EXAMPLE.title, SIMPLE_EXAMPLE.nodes, SIMPLE_EXAMPLE.edges);
       });
 
       // Zoom
@@ -2327,8 +2460,7 @@
       // Global Keyboard Shortcuts
       window.addEventListener('keydown', (e) => {
         const tag = document.activeElement?.tagName;
-        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-        if (isTyping) return;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
         if (e.key === 'Delete' || e.key === 'Backspace') {
           e.preventDefault(); deleteSelected();
@@ -2343,9 +2475,11 @@
         }
       });
 
-      // Boot
+      // Boot with persisted theme
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      applyTheme(savedTheme === 'dark');
       loadSavedList();
-      loadDiagram(null, TEMPLATES[0].title, TEMPLATES[0].nodes, TEMPLATES[0].edges);
+      loadDiagram(null, SIMPLE_EXAMPLE.title, SIMPLE_EXAMPLE.nodes, SIMPLE_EXAMPLE.edges);
     }
 
     window.addEventListener('DOMContentLoaded', initUI);

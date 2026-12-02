@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#165B63" />
-  <meta name="description" content="Drag-and-drop visual flowchart studio with dynamic lines and optional math formatting." />
+  <meta name="description" content="Drag-and-drop visual flowchart & problem-solving studio with dynamic connectors and optional math." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Mermaid" />
@@ -26,6 +26,7 @@
   <script defer src="./js/constants.js"></script>
   <script defer src="./js/math.js"></script>
   <script defer src="./js/geometry.js"></script>
+  <script defer src="./js/solver.js"></script>
   <script defer src="./js/export.js"></script>
   <script defer src="./js/app.js"></script>
 </head>
@@ -71,7 +72,7 @@
 
         <span class="topbar-sep hide-mobile"></span>
 
-        <button id="btn-trace" class="btn btn-butter" title="Step through your flowchart">
+        <button id="btn-trace" class="btn btn-butter" title="Step through & solve this flowchart">
           <svg id="icon-trace-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="6 4 20 12 6 20 6 4"/>
           </svg>
@@ -82,6 +83,8 @@
         </button>
 
         <button id="btn-save" class="btn btn-accent">Save</button>
+
+        <button id="btn-import-modal" class="btn hide-mobile" title="Paste AI JSON or open .json project">Import</button>
 
         <div class="menu-anchor">
           <button id="btn-export-menu" class="btn">
@@ -94,13 +97,7 @@
             <button id="exp-png" class="dropdown-item"><span>Download PNG</span><span class="dropdown-meta">HD .png</span></button>
             <button id="exp-svg" class="dropdown-item"><span>Download SVG</span><span class="dropdown-meta">.svg</span></button>
             <button id="exp-mmd" class="dropdown-item"><span>Mermaid Code</span><span class="dropdown-meta">.mmd</span></button>
-            <button id="exp-json" class="dropdown-item"><span>Project Backup</span><span class="dropdown-meta">.json</span></button>
-            <div class="dropdown-sep"></div>
-            <label class="dropdown-item">
-              <span>Import Project</span>
-              <span class="dropdown-meta">↑ .json</span>
-              <input id="imp-json-input" type="file" accept=".json" class="hidden" />
-            </label>
+            <button id="exp-json" class="dropdown-item"><span>Project JSON</span><span class="dropdown-meta">.json</span></button>
           </div>
         </div>
 
@@ -111,6 +108,7 @@
             </svg>
           </button>
           <div id="more-dropdown" class="dropdown hidden">
+            <button id="menu-import" class="dropdown-item"><span>Import AI / JSON</span><span class="dropdown-meta">Paste / File</span></button>
             <button id="menu-layout" class="dropdown-item"><span>Auto-Layout</span><span class="dropdown-meta">Arrange</span></button>
             <button id="menu-grid" class="dropdown-item"><span>Snap to Grid</span><span id="menu-grid-label" class="dropdown-meta">On</span></button>
             <div class="dropdown-sep"></div>
@@ -134,7 +132,10 @@
         </div>
 
         <div id="panel-shapes" class="sidebar-scroll">
-          <div id="shape-palette" class="shape-list"></div>
+          <div class="palette-group-title">Flow</div>
+          <div id="shape-palette-flow" class="shape-list"></div>
+          <div class="palette-group-title spaced">Logic &amp; Solver</div>
+          <div id="shape-palette-logic" class="shape-list"></div>
         </div>
 
         <div id="panel-saved" class="sidebar-scroll hidden">
@@ -167,6 +168,30 @@
                 </marker>
                 <marker id="arrow-start" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
                   <path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="var(--ink)" />
+                </marker>
+                <marker id="arrow-yes" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--edge-yes)" />
+                </marker>
+                <marker id="arrow-yes-start" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                  <path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="var(--edge-yes)" />
+                </marker>
+                <marker id="arrow-no" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--edge-no)" />
+                </marker>
+                <marker id="arrow-no-start" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                  <path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="var(--edge-no)" />
+                </marker>
+                <marker id="arrow-fallback" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--edge-fallback)" />
+                </marker>
+                <marker id="arrow-fallback-start" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                  <path d="M 10 1.2 L 1 5 L 10 8.8 z" fill="var(--edge-fallback)" />
+                </marker>
+                <marker id="arrow-dep" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--edge-dep)" />
+                </marker>
+                <marker id="marker-dep-diamond" viewBox="0 0 12 10" refX="1" refY="5" markerWidth="9" markerHeight="7.5" orient="auto">
+                  <polygon points="1,5 6,1.5 11,5 6,8.5" fill="var(--bg-canvas)" stroke="var(--edge-dep)" stroke-width="1.3" />
                 </marker>
               </defs>
               <g id="edges-group"></g>
@@ -201,25 +226,39 @@
           <div><strong>Ctrl+D / Del</strong> — duplicate / delete</div>
         </div>
 
+        <!-- INTERACTIVE TRACE / SOLVER DOCK -->
         <div id="trace-bar" class="trace-bar hidden">
           <div class="trace-inner">
             <div class="trace-top">
               <div class="flex-row" style="min-width:0;">
-                <span class="badge" style="background:var(--accent-butter);font-weight:700;">TRACE</span>
+                <span class="badge" style="background:var(--accent-butter);font-weight:700;">SOLVE / TRACE</span>
                 <div id="trace-breadcrumbs" class="trace-crumbs"></div>
               </div>
               <div class="flex-row">
+                <label class="flex-row" style="font-family:var(--font-mono);font-size:10px;cursor:pointer;margin-right:4px;" title="Automatically step through gates & formulas">
+                  <input id="trace-auto-step" type="checkbox" />
+                  <span>Auto-step</span>
+                </label>
+                <button id="btn-trace-copy-log" class="btn btn-sm btn-soft" title="Copy full worked steps">Copy Steps</button>
                 <button id="btn-trace-back" class="btn btn-sm">← Back</button>
                 <button id="btn-trace-restart" class="btn btn-sm btn-soft">Restart</button>
                 <button id="btn-trace-close" class="btn btn-sm btn-icon" title="Stop Trace">✕</button>
               </div>
             </div>
+
+            <!-- Live Knowns / Variables Strip (auto-shown when variables exist) -->
+            <div id="trace-vars-strip" class="trace-vars-strip hidden"></div>
+
             <div class="trace-card">
-              <div style="min-width:0;">
-                <div id="trace-step-type" class="trace-step-label">Current Step</div>
-                <div id="trace-current-label" class="trace-current"></div>
+              <div class="trace-card-head">
+                <div style="min-width:0;">
+                  <div id="trace-step-type" class="trace-step-label">Current Step</div>
+                  <div id="trace-current-label" class="trace-current"></div>
+                </div>
+                <div id="trace-options" class="flex-wrap"></div>
               </div>
-              <div id="trace-options" class="flex-wrap"></div>
+              <!-- Dynamic Solver Interactive Body (Input fields / Gate checks / Formula calculation) -->
+              <div id="trace-detail-box" class="hidden"></div>
             </div>
           </div>
         </div>
@@ -239,7 +278,53 @@
             <textarea id="insp-node-text" rows="3" class="field" placeholder="Type text (**bold**, *italic*, `code`)..."></textarea>
           </div>
 
-          <!-- Toggleable Math Tools + Interactive Visual Cheat Sheet -->
+          <!-- Toggleable Solver Logic Drawer -->
+          <div>
+            <button id="btn-toggle-node-logic" type="button" class="btn btn-soft btn-full" style="justify-content:space-between;">
+              <span>Solver Logic</span>
+              <span id="node-logic-chev" class="btn-mono">▸</span>
+            </button>
+            <div id="node-logic-drawer" class="math-drawer hidden">
+              <!-- Formula Config -->
+              <div id="logic-section-formula" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="grid-2">
+                  <div>
+                    <span class="insp-label" style="margin-bottom:3px;">Output Var</span>
+                    <input id="insp-logic-target" type="text" class="field" placeholder="e.g. Pd" />
+                  </div>
+                  <div>
+                    <span class="insp-label" style="margin-bottom:3px;">Unit</span>
+                    <input id="insp-logic-unit" type="text" class="field" placeholder="e.g. 1/in" />
+                  </div>
+                </div>
+                <div>
+                  <span class="insp-label" style="margin-bottom:3px;">Expression</span>
+                  <input id="insp-logic-expr" type="text" class="field" placeholder="e.g. T / D or 1.25 / b" />
+                  <div id="insp-logic-expr-status" class="logic-status"></div>
+                </div>
+              </div>
+
+              <!-- Input / Ask Config -->
+              <div id="logic-section-inputs" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+                <span class="insp-label" style="margin-bottom:0;">Variables to Ask (Var | Label | Unit)</span>
+                <div id="insp-logic-inputs-list" style="display:flex;flex-direction:column;gap:5px;"></div>
+                <button id="btn-add-logic-input" type="button" class="btn btn-sm btn-soft btn-full">+ Add Variable Prompt</button>
+              </div>
+
+              <!-- AND / OR Gate Config -->
+              <div id="logic-section-gate" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+                <span id="logic-gate-label" class="insp-label" style="margin-bottom:0;">Required Variables (comma-separated)</span>
+                <input id="insp-logic-requires" type="text" class="field" placeholder="e.g. D, T" />
+              </div>
+
+              <!-- Hint for non-solver shapes -->
+              <div id="logic-section-generic" style="font-size:11px;color:var(--ink-muted);line-height:1.45;">
+                Switch shape to <strong>Input / Ask</strong>, <strong>Formula</strong>, <strong>AND Gate</strong>, or <strong>OR Gate</strong> to attach runnable solver logic.
+              </div>
+            </div>
+          </div>
+
+          <!-- Toggleable Math Options & Visual Cheat Sheet -->
           <div>
             <button id="btn-toggle-node-math" type="button" class="btn btn-soft btn-full" style="justify-content:space-between;">
               <span>Math Options &amp; Syntax</span>
@@ -267,17 +352,24 @@
           <div class="insp-section">
             <label class="insp-label" for="insp-node-shape">Shape Type</label>
             <select id="insp-node-shape" class="select-field">
-              <option value="stadium">Start / End</option>
-              <option value="rect">Process</option>
-              <option value="diamond">Decision</option>
-              <option value="parallelogram">Input / Output</option>
-              <option value="subprocess">Subprocess</option>
-              <option value="cylinder">Storage</option>
-              <option value="circle">Connector</option>
+              <optgroup label="Flow">
+                <option value="stadium">Start / End</option>
+                <option value="rect">Process</option>
+                <option value="diamond">Decision</option>
+                <option value="parallelogram">Input / Ask</option>
+                <option value="subprocess">Subprocess</option>
+                <option value="cylinder">Storage</option>
+                <option value="circle">Connector</option>
+              </optgroup>
+              <optgroup label="Logic &amp; Solver">
+                <option value="formula">Formula / Compute</option>
+                <option value="gate_and">AND Gate</option>
+                <option value="gate_or">OR Gate</option>
+                <option value="note">Concept / Note</option>
+              </optgroup>
             </select>
           </div>
 
-          <!-- Shape Dimensions (W / H + Presets + Auto-Fit Text) -->
           <div class="insp-section">
             <span class="insp-label">Shape Size (px)</span>
             <div class="grid-2" style="margin-bottom:6px;">
@@ -291,14 +383,13 @@
               </div>
             </div>
             <div class="grid-4">
-              <button data-sizepreset="compact" class="btn btn-sm" title="Compact size">Small</button>
-              <button data-sizepreset="default" class="btn btn-sm" title="Default shape size">Reset</button>
-              <button data-sizepreset="large" class="btn btn-sm" title="Large size">Large</button>
+              <button data-sizepreset="compact" class="btn btn-sm">Small</button>
+              <button data-sizepreset="default" class="btn btn-sm">Reset</button>
+              <button data-sizepreset="large" class="btn btn-sm">Large</button>
               <button id="btn-fit-text" class="btn btn-sm btn-soft" title="Auto-fit box to text">Fit</button>
             </div>
           </div>
 
-          <!-- Background Color (Clean pure color tiles + custom hex picker) -->
           <div class="insp-section">
             <span class="insp-label">Background Color</span>
             <div id="insp-color-swatches" class="swatch-grid"></div>
@@ -311,7 +402,6 @@
             </div>
           </div>
 
-          <!-- Border & Text Size -->
           <div class="insp-section grid-2">
             <div>
               <span class="insp-label">Border</span>
@@ -340,11 +430,42 @@
         <div id="insp-edge" class="inspector-body hidden">
           <div>
             <label class="insp-label" for="insp-edge-label">Line Label</label>
-            <input id="insp-edge-label" type="text" class="field" placeholder="e.g. Yes, No" />
+            <input id="insp-edge-label" type="text" class="field" placeholder="e.g. Yes, Missing, φ = 20°" />
             <div class="flex-row" style="margin-top:6px;">
               <button data-quickedge="Yes" class="btn btn-sm btn-mono">Yes</button>
               <button data-quickedge="No" class="btn btn-sm btn-mono">No</button>
+              <button data-quickedge="Missing" class="btn btn-sm btn-mono">Missing</button>
               <button data-quickedge="" class="btn btn-sm btn-mono" style="color:var(--ink-muted);">Clear</button>
+            </div>
+          </div>
+
+          <!-- Semantic Arrow Kind -->
+          <div class="insp-section">
+            <span class="insp-label">Arrow Meaning</span>
+            <div class="edge-kind-grid">
+              <button data-edgekind="flow" class="btn edge-kind-btn">Flow</button>
+              <button data-edgekind="yes" class="btn edge-kind-btn">Yes ✓</button>
+              <button data-edgekind="no" class="btn edge-kind-btn">No ✕</button>
+              <button data-edgekind="fallback" class="btn edge-kind-btn">Fallback</button>
+              <button data-edgekind="dependency" class="btn edge-kind-btn">Requires</button>
+            </div>
+          </div>
+
+          <!-- Edge Condition Logic -->
+          <div>
+            <button id="btn-toggle-edge-logic" type="button" class="btn btn-soft btn-full" style="justify-content:space-between;">
+              <span>Auto-Branch Condition</span>
+              <span id="edge-logic-chev" class="btn-mono">▸</span>
+            </button>
+            <div id="edge-logic-drawer" class="math-drawer hidden">
+              <div>
+                <span class="insp-label" style="margin-bottom:3px;">Condition Expression</span>
+                <input id="insp-edge-condition" type="text" class="field" placeholder="e.g. has(D, T) or phi == 20 or else" />
+                <div id="insp-edge-cond-status" class="logic-status"></div>
+              </div>
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--ink-muted);line-height:1.5;">
+                Examples: <strong>has(D, T)</strong>, <strong>missing(D)</strong>, <strong>any(a, b)</strong>, <strong>phi == 20</strong>, <strong>else</strong>
+              </div>
             </div>
           </div>
 
@@ -373,7 +494,7 @@
 
           <div class="insp-section grid-2">
             <div>
-              <span class="insp-label">Border</span>
+              <span class="insp-label">Stroke</span>
               <div class="grid-2">
                 <button id="btn-edge-solid" class="btn btn-sm">Solid</button>
                 <button id="btn-edge-dashed" class="btn btn-sm">Dash</button>
@@ -418,6 +539,40 @@
           </div>
         </div>
       </aside>
+    </div>
+  </div>
+
+  <!-- IMPORT AI / JSON MODAL -->
+  <div id="import-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="inspector-title">Import AI Thought-Process / JSON</span>
+        <button id="btn-close-import" class="btn btn-icon btn-sm btn-ghost">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="color:var(--ink-muted);line-height:1.45;">
+          Paste AI-generated solver JSON below (or load a <code>.json</code> file). Missing positions and box sizes are arranged automatically.
+        </div>
+        <textarea id="import-json-textarea" rows="10" class="field" placeholder='{ "title": "...", "autoLayout": true, "nodes": [...], "edges": [...] }'></textarea>
+        <div class="flex-row" style="justify-content:space-between;flex-wrap:wrap;">
+          <label class="flex-row" style="font-size:11px;cursor:pointer;">
+            <input id="import-auto-layout" type="checkbox" checked />
+            <span>Auto-fit boxes &amp; arrange layout if needed</span>
+          </label>
+          <label class="btn btn-sm btn-soft" style="cursor:pointer;">
+            <span>Open .json File</span>
+            <input id="imp-json-file" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <div id="import-error-msg" class="logic-status err hidden"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-copy-ai-schema" type="button" class="btn btn-sm btn-soft" title="Copy prompt template for any AI">Copy AI Schema Prompt</button>
+        <div class="flex-row">
+          <button id="btn-cancel-import" type="button" class="btn btn-sm">Cancel</button>
+          <button id="btn-import-apply" type="button" class="btn btn-sm btn-accent">Import &amp; Load</button>
+        </div>
+      </div>
     </div>
   </div>
 

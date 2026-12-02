@@ -36,14 +36,37 @@ window.MermaidApp = window.MermaidApp || {};
       ink: cs.getPropertyValue('--ink').trim() || '#222222',
       border: cs.getPropertyValue('--border').trim() || '#262626',
       pillBg: cs.getPropertyValue('--pill-bg').trim() || '#FAF8F3',
-      panelBg: cs.getPropertyValue('--bg-panel').trim() || '#F2EFE7'
+      panelBg: cs.getPropertyValue('--bg-panel').trim() || '#F2EFE7',
+      edgeYes: cs.getPropertyValue('--edge-yes').trim() || '#15803D',
+      edgeNo: cs.getPropertyValue('--edge-no').trim() || '#B91C1C',
+      edgeFallback: cs.getPropertyValue('--edge-fallback').trim() || '#B45309',
+      edgeDep: cs.getPropertyValue('--edge-dep').trim() || '#0F766E'
     };
+  }
+
+  function resolveEdgeVisuals(edge, theme) {
+    const t = theme || getThemeTokens();
+    const kind = edge.kind || 'flow';
+    if (kind === 'yes') {
+      return { color: t.edgeYes, dash: edge.dashed ? '6 4' : '', markerEnd: 'arrow-yes', markerStart: edge.arrow === 'both' ? 'arrow-yes-start' : '' };
+    }
+    if (kind === 'no') {
+      return { color: t.edgeNo, dash: edge.dashed === false ? '' : '6 4', markerEnd: 'arrow-no', markerStart: edge.arrow === 'both' ? 'arrow-no-start' : '' };
+    }
+    if (kind === 'fallback') {
+      return { color: t.edgeFallback, dash: '8 4 2 4', markerEnd: 'arrow-fallback', markerStart: edge.arrow === 'both' ? 'arrow-fallback-start' : '' };
+    }
+    if (kind === 'dependency') {
+      return { color: t.edgeDep, dash: edge.dashed ? '4 4' : '', markerEnd: 'arrow-dep', markerStart: 'marker-dep-diamond' };
+    }
+    return { color: t.ink, dash: edge.dashed ? '6 4' : '', markerEnd: 'arrow-end', markerStart: edge.arrow === 'both' ? 'arrow-start' : '' };
   }
 
   function buildShapeSvg(type, w, h, fill, dashed, strokeColor = '#262626') {
     const dash = dashed ? 'stroke-dasharray="5 4"' : '';
     const common = `fill="${fill}" stroke="${strokeColor}" stroke-width="1.6" ${dash} vector-effect="non-scaling-stroke"`;
     let inner = '';
+
     if (type === 'stadium') {
       const r = Math.min(w, h) / 2;
       inner = `<rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="${r}" ry="${r}" ${common} />`;
@@ -64,6 +87,24 @@ window.MermaidApp = window.MermaidApp || {};
         <ellipse cx="${w / 2}" cy="${ry + 2}" rx="${(w - 4) / 2}" ry="${ry}" fill="${fill}" stroke="${strokeColor}" stroke-width="1.5" />`;
     } else if (type === 'circle') {
       inner = `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 - 2}" ry="${h / 2 - 2}" ${common} />`;
+    } else if (type === 'formula') {
+      const barW = Math.min(9, w * 0.08);
+      inner = `
+        <rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="5" ${common} />
+        <path d="M ${1.5 + barW} 1.5 L 5.5 1.5 Q 1.5 1.5 1.5 5.5 L 1.5 ${h - 5.5} Q 1.5 ${h - 1.5} 5.5 ${h - 1.5} L ${1.5 + barW} ${h - 1.5} Z" fill="${strokeColor}" opacity="0.22" />
+        <line x1="${1.5 + barW}" y1="1.5" x2="${1.5 + barW}" y2="${h - 1.5}" stroke="${strokeColor}" stroke-width="1.3" />`;
+    } else if (type === 'gate_and') {
+      const cut = Math.min(20, w * 0.16);
+      inner = `<polygon points="${cut},2 ${w - cut},2 ${w - 2},${h / 2} ${w - cut},${h - 2} ${cut},${h - 2} 2,${h / 2}" ${common} />`;
+    } else if (type === 'gate_or') {
+      const cx = Math.min(16, w * 0.16);
+      const cy = Math.min(16, h * 0.28);
+      inner = `<polygon points="${cx},2 ${w - cx},2 ${w - 2},${cy} ${w - 2},${h - cy} ${w - cx},${h - 2} ${cx},${h - 2} 2,${h - cy} 2,${cy}" ${common} />`;
+    } else if (type === 'note') {
+      const fold = Math.min(16, w * 0.15, h * 0.3);
+      inner = `
+        <polygon points="1.5,1.5 ${w - fold - 1.5},1.5 ${w - 1.5},${fold + 1.5} ${w - 1.5},${h - 1.5} 1.5,${h - 1.5}" ${common} />
+        <polyline points="${w - fold - 1.5},1.5 ${w - fold - 1.5},${fold + 1.5} ${w - 1.5},${fold + 1.5}" fill="none" stroke="${strokeColor}" stroke-width="1.4" stroke-linejoin="round" />`;
     } else {
       inner = `<rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="3" ${common} />`;
     }
@@ -118,12 +159,10 @@ window.MermaidApp = window.MermaidApp || {};
     if (route === 'straight') {
       const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
       return {
-        kind: 'polyline',
-        pts: [p1, p2],
+        kind: 'polyline', pts: [p1, p2],
         d: `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`,
         mid: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 },
-        endAngle: ang,
-        startAngle: ang + Math.PI
+        endAngle: ang, startAngle: ang + Math.PI
       };
     }
 
@@ -148,9 +187,7 @@ window.MermaidApp = window.MermaidApp || {};
       const last = pts[pts.length - 1], prev = pts[pts.length - 2];
       const first = pts[0], next = pts[1];
       return {
-        kind: 'polyline',
-        pts,
-        d,
+        kind: 'polyline', pts, d,
         mid: { x: (pts[midIdx - 1].x + pts[midIdx].x) / 2, y: (pts[midIdx - 1].y + pts[midIdx].y) / 2 },
         endAngle: Math.atan2(last.y - prev.y, last.x - prev.x),
         startAngle: Math.atan2(first.y - next.y, first.x - next.x)
@@ -163,8 +200,7 @@ window.MermaidApp = window.MermaidApp || {};
     const mx = 0.125 * p1.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * p2.x;
     const my = 0.125 * p1.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * p2.y;
     return {
-      kind: 'bezier',
-      p1, c1, c2, p2,
+      kind: 'bezier', p1, c1, c2, p2,
       d: `M ${p1.x} ${p1.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${p2.x} ${p2.y}`,
       mid: { x: mx, y: my },
       endAngle: Math.atan2(p2.y - c2.y, p2.x - c2.x),
@@ -177,6 +213,7 @@ window.MermaidApp = window.MermaidApp || {};
     hexLuminance,
     resolveNodeVisuals,
     getThemeTokens,
+    resolveEdgeVisuals,
     buildShapeSvg,
     getPortCoords,
     portVector,

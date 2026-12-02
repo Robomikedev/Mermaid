@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#FAF8F3" />
+  <meta name="theme-color" content="#165B63" />
   <meta name="description" content="Drag-and-drop visual flowchart studio with dynamic lines and optional math formatting." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,7 +16,6 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
 
-  <!-- Optional Fonts & KaTeX (cached by Service Worker for offline use; safe system fallbacks) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous" />
@@ -33,26 +32,64 @@
 <body>
   <div class="app-shell">
 
-    <!-- MINIMAL TOP BAR -->
+    <!-- TOP BAR -->
     <header class="topbar">
       <div class="topbar-left">
         <button id="btn-toggle-sidebar" class="btn btn-icon btn-ghost" title="Toggle Shapes Panel" aria-label="Toggle Shapes Panel">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+          </svg>
         </button>
         <span class="brand">Mermaid</span>
-        <input id="diagram-title-input" type="text" class="title-input" value="Simple Flowchart" placeholder="Untitled Diagram" aria-label="Diagram Title" />
-        <span id="unsaved-dot" class="unsaved-dot hidden" title="Unsaved changes"></span>
+        <div class="title-wrap">
+          <span id="title-sizer" class="title-sizer" aria-hidden="true">Simple Flowchart</span>
+          <input id="diagram-title-input" type="text" size="1" class="title-input" value="Simple Flowchart" placeholder="Untitled" aria-label="Diagram Title" />
+        </div>
+        <span id="save-status-badge" class="status-badge">Saved</span>
       </div>
 
       <div class="topbar-right">
-        <button id="btn-undo" class="btn btn-icon btn-ghost hide-mobile" title="Undo (Ctrl+Z)">↶</button>
-        <button id="btn-redo" class="btn btn-icon btn-ghost hide-mobile" title="Redo (Ctrl+Y)">↷</button>
-        <button id="btn-theme" class="btn btn-icon btn-ghost" title="Toggle Dark Mode">☾</button>
+        <button id="btn-undo" class="btn btn-icon btn-ghost hide-mobile" title="Undo (Ctrl+Z)" aria-label="Undo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+          </svg>
+        </button>
+        <button id="btn-redo" class="btn btn-icon btn-ghost hide-mobile" title="Redo (Ctrl+Y)" aria-label="Redo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>
+          </svg>
+        </button>
+        <button id="btn-theme" class="btn btn-icon btn-ghost" title="Switch to Dark Mode" aria-label="Toggle Dark Mode">
+          <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+
+        <span class="topbar-sep hide-mobile"></span>
+
+        <button id="btn-trace" class="btn btn-butter" title="Step through your flowchart">
+          <svg id="icon-trace-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="6 4 20 12 6 20 6 4"/>
+          </svg>
+          <svg id="icon-trace-stop" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="1"/>
+          </svg>
+          <span id="trace-btn-label">Trace</span>
+        </button>
+
         <button id="btn-save" class="btn btn-accent">Save</button>
 
-        <!-- Export Menu -->
         <div class="menu-anchor">
-          <button id="btn-export-menu" class="btn">Export ▾</button>
+          <button id="btn-export-menu" class="btn">
+            <span>Export</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
           <div id="export-dropdown" class="dropdown hidden">
             <button id="exp-png" class="dropdown-item"><span>Download PNG</span><span class="dropdown-meta">HD .png</span></button>
             <button id="exp-svg" class="dropdown-item"><span>Download SVG</span><span class="dropdown-meta">.svg</span></button>
@@ -67,11 +104,13 @@
           </div>
         </div>
 
-        <!-- More Actions Menu -->
         <div class="menu-anchor">
-          <button id="btn-more-menu" class="btn btn-icon" title="More Actions" aria-label="More Actions">⋯</button>
+          <button id="btn-more-menu" class="btn btn-icon" title="More Actions" aria-label="More Actions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/>
+            </svg>
+          </button>
           <div id="more-dropdown" class="dropdown hidden">
-            <button id="menu-trace" class="dropdown-item"><span>Trace Mode</span><span id="menu-trace-label" class="dropdown-meta">Off</span></button>
             <button id="menu-layout" class="dropdown-item"><span>Auto-Layout</span><span class="dropdown-meta">Arrange</span></button>
             <button id="menu-grid" class="dropdown-item"><span>Snap to Grid</span><span id="menu-grid-label" class="dropdown-meta">On</span></button>
             <div class="dropdown-sep"></div>
@@ -138,13 +177,11 @@
           </div>
         </div>
 
-        <!-- Mobile Quick Action Buttons -->
         <div class="mobile-fab">
           <button id="btn-mobile-add" class="btn btn-butter">+ Shape</button>
           <button id="btn-mobile-edit" class="btn hidden">Edit</button>
         </div>
 
-        <!-- Minimal Bottom-Right Zoom Pill -->
         <div class="canvas-controls">
           <button id="btn-zoom-out" class="btn btn-icon btn-sm btn-ghost btn-mono" title="Zoom Out">−</button>
           <span id="zoom-level" class="zoom-readout">100%</span>
@@ -153,17 +190,17 @@
           <button id="btn-help" class="btn btn-icon btn-sm btn-ghost btn-mono" title="Controls & Shortcuts">?</button>
         </div>
 
-        <!-- Compact Shortcuts Popover (hidden by default) -->
         <div id="help-popover" class="help-popover hidden">
-          <div><strong>Double-click / tap</strong> — edit text</div>
+          <div><strong>Click shape / line</strong> — open editor</div>
+          <div><strong>Double-click / tap</strong> — inline edit</div>
           <div><strong>Drag / tap ○ port</strong> — connect line</div>
-          <div><strong>Drag corner ■</strong> — resize shape</div>
+          <div><strong>Drag corners / edges</strong> — resize (+Shift ratio)</div>
+          <div><strong>Alt + Arrows</strong> — resize ±10px</div>
           <div><strong>Pinch / wheel</strong> — zoom canvas</div>
           <div><strong>Ctrl+Z / Y</strong> — undo / redo</div>
           <div><strong>Ctrl+D / Del</strong> — duplicate / delete</div>
         </div>
 
-        <!-- Trace Bar -->
         <div id="trace-bar" class="trace-bar hidden">
           <div class="trace-inner">
             <div class="trace-top">
@@ -174,7 +211,7 @@
               <div class="flex-row">
                 <button id="btn-trace-back" class="btn btn-sm">← Back</button>
                 <button id="btn-trace-restart" class="btn btn-sm btn-soft">Restart</button>
-                <button id="btn-trace-close" class="btn btn-sm btn-icon">✕</button>
+                <button id="btn-trace-close" class="btn btn-sm btn-icon" title="Stop Trace">✕</button>
               </div>
             </div>
             <div class="trace-card">
@@ -188,10 +225,10 @@
         </div>
       </main>
 
-      <!-- CONTEXTUAL RIGHT INSPECTOR (Hidden until a shape or line is selected) -->
+      <!-- CONTEXTUAL RIGHT INSPECTOR -->
       <aside id="right-inspector" class="inspector hidden">
         <div class="inspector-head">
-          <span id="inspector-title" class="inspector-title">Edit</span>
+          <span id="inspector-title" class="inspector-title">Shape</span>
           <button id="btn-close-inspector" class="btn btn-icon btn-sm btn-ghost" title="Close">✕</button>
         </div>
 
@@ -202,28 +239,33 @@
             <textarea id="insp-node-text" rows="3" class="field" placeholder="Type text (**bold**, *italic*, `code`)..."></textarea>
           </div>
 
+          <!-- Toggleable Math Tools + Interactive Visual Cheat Sheet -->
           <div>
             <button id="btn-toggle-node-math" type="button" class="btn btn-soft btn-full" style="justify-content:space-between;">
               <span>Math Options &amp; Syntax</span>
               <span id="node-math-chev" class="btn-mono">▸</span>
             </button>
             <div id="node-math-drawer" class="math-drawer hidden">
-              <label class="flex-row" style="justify-content:space-between;font-family:var(--font-mono);font-size:11px;cursor:pointer;">
+              <label class="math-toggle-row">
                 <span>Auto-Format Math</span>
                 <input id="insp-auto-math" type="checkbox" checked />
               </label>
-              <div id="insp-math-bar" class="flex-wrap"></div>
-              <div class="math-cheat">
-                <div><span>sqrt(5)</span>, <span>cbrt(8)</span>, <span>root(n,x)</span></div>
-                <div><span>frac(a, b)</span> or <span>1/2</span> → fraction</div>
-                <div><span>x^2</span>, <span>x^(n+1)</span>, <span>h_t</span>, <span>x_{i+1}</span></div>
-                <div><span>\phi \pi \Delta</span> · <span>+- &lt;= &gt;= !=</span> · <span>$LaTeX$</span></div>
+              <div>
+                <span class="insp-label" style="margin-bottom:4px;">Quick Symbols</span>
+                <div id="insp-math-bar" class="math-sym-grid"></div>
+              </div>
+              <div>
+                <span class="insp-label" style="margin-bottom:4px;">Syntax Guide (Click row to insert)</span>
+                <div class="syntax-guide">
+                  <div class="syntax-guide-head"><span>Type</span><span>Renders</span></div>
+                  <div id="node-syntax-table"></div>
+                </div>
               </div>
             </div>
           </div>
 
           <div class="insp-section">
-            <label class="insp-label" for="insp-node-shape">Shape</label>
+            <label class="insp-label" for="insp-node-shape">Shape Type</label>
             <select id="insp-node-shape" class="select-field">
               <option value="stadium">Start / End</option>
               <option value="rect">Process</option>
@@ -235,25 +277,51 @@
             </select>
           </div>
 
+          <!-- Shape Dimensions (W / H + Presets + Auto-Fit Text) -->
           <div class="insp-section">
-            <span class="insp-label">Fill</span>
-            <div id="insp-color-swatches" class="grid-4" style="margin-bottom:8px;"></div>
-            <div class="flex-row">
-              <input id="insp-custom-color" type="color" class="color-picker" value="#FFFFFF" />
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">Custom</span>
+            <span class="insp-label">Shape Size (px)</span>
+            <div class="grid-2" style="margin-bottom:6px;">
+              <div class="dim-input-wrap">
+                <span class="dim-prefix">W</span>
+                <input id="insp-node-w" type="number" min="60" max="900" step="10" class="dim-input" />
+              </div>
+              <div class="dim-input-wrap">
+                <span class="dim-prefix">H</span>
+                <input id="insp-node-h" type="number" min="40" max="700" step="10" class="dim-input" />
+              </div>
+            </div>
+            <div class="grid-4">
+              <button data-sizepreset="compact" class="btn btn-sm" title="Compact size">Small</button>
+              <button data-sizepreset="default" class="btn btn-sm" title="Default shape size">Reset</button>
+              <button data-sizepreset="large" class="btn btn-sm" title="Large size">Large</button>
+              <button id="btn-fit-text" class="btn btn-sm btn-soft" title="Auto-fit box to text">Fit</button>
             </div>
           </div>
 
+          <!-- Background Color (Clean pure color tiles + custom hex picker) -->
+          <div class="insp-section">
+            <span class="insp-label">Background Color</span>
+            <div id="insp-color-swatches" class="swatch-grid"></div>
+            <div class="color-picker-row">
+              <div class="flex-row">
+                <input id="insp-custom-color" type="color" class="color-picker" value="#FFFFFF" />
+                <span style="font-size:11px;">Custom Color</span>
+              </div>
+              <span id="insp-color-hex" class="color-hex">#FFFFFF</span>
+            </div>
+          </div>
+
+          <!-- Border & Text Size -->
           <div class="insp-section grid-2">
             <div>
-              <span class="insp-label">Outline</span>
+              <span class="insp-label">Border</span>
               <div class="grid-2">
                 <button id="btn-node-solid" class="btn btn-sm">Solid</button>
                 <button id="btn-node-dashed" class="btn btn-sm">Dash</button>
               </div>
             </div>
             <div>
-              <span class="insp-label">Size</span>
+              <span class="insp-label">Text Size</span>
               <div class="grid-3">
                 <button data-fontsize="12" class="btn btn-sm">S</button>
                 <button data-fontsize="14" class="btn btn-sm">M</button>
@@ -287,12 +355,15 @@
             </button>
             <div id="edge-math-drawer" class="math-drawer hidden">
               <div id="insp-edge-math-bar" class="flex-wrap"></div>
-              <div class="math-cheat">Supports <span>sqrt()</span>, <span>a/b</span>, <span>x^2</span>, <span>x_n</span>, <span>\phi</span>, <span>&lt;= &gt;= !=</span></div>
+              <div class="syntax-guide">
+                <div class="syntax-guide-head"><span>Type</span><span>Renders</span></div>
+                <div id="edge-syntax-table"></div>
+              </div>
             </div>
           </div>
 
           <div class="insp-section">
-            <span class="insp-label">Routing</span>
+            <span class="insp-label">Line Style</span>
             <div class="grid-3">
               <button data-edgeroute="curved" class="btn btn-sm">Curved</button>
               <button data-edgeroute="straight" class="btn btn-sm">Straight</button>
@@ -302,7 +373,7 @@
 
           <div class="insp-section grid-2">
             <div>
-              <span class="insp-label">Stroke</span>
+              <span class="insp-label">Border</span>
               <div class="grid-2">
                 <button id="btn-edge-solid" class="btn btn-sm">Solid</button>
                 <button id="btn-edge-dashed" class="btn btn-sm">Dash</button>
@@ -320,7 +391,7 @@
 
           <div class="insp-section grid-2">
             <div>
-              <label class="insp-label" for="insp-edge-sport">Start Port</label>
+              <label class="insp-label" for="insp-edge-sport">Start Side</label>
               <select id="insp-edge-sport" class="select-field" style="padding:4px 6px;font-size:11px;">
                 <option value="auto">Auto</option>
                 <option value="top">Top</option>
@@ -330,7 +401,7 @@
               </select>
             </div>
             <div>
-              <label class="insp-label" for="insp-edge-tport">End Port</label>
+              <label class="insp-label" for="insp-edge-tport">End Side</label>
               <select id="insp-edge-tport" class="select-field" style="padding:4px 6px;font-size:11px;">
                 <option value="auto">Auto</option>
                 <option value="top">Top</option>

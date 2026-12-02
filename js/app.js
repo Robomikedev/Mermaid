@@ -12,11 +12,11 @@
     savedDiagrams: [],
     selected: null,
     editingNodeId: null,
-    pendingConnect: null, // { nodeId, port } for tap-to-connect on mobile
+    pendingConnect: null,
     pan: { x: 80, y: 40 },
     zoom: 1,
     snapToGrid: true,
-    traceMode: false,
+    traceActive: false,
     traceHistory: [],
     history: [],
     historyIndex: -1,
@@ -45,8 +45,18 @@
     toastTimer = setTimeout(() => dom.toast.classList.add('hidden'), 2000);
   }
 
+  function syncTitleWidth() {
+    dom.titleSizer.textContent = dom.titleInput.value || dom.titleInput.placeholder || 'Untitled';
+  }
+
   function markUnsaved(flag = true) {
-    dom.unsavedDot.classList.toggle('hidden', !flag);
+    dom.saveBadge.textContent = flag ? 'Unsaved' : 'Saved';
+    dom.saveBadge.classList.toggle('unsaved', flag);
+  }
+
+  function updateHistoryButtons() {
+    dom.btnUndo.disabled = state.historyIndex <= 0;
+    dom.btnRedo.disabled = state.historyIndex >= state.history.length - 1;
   }
 
   function pushHistory() {
@@ -56,6 +66,7 @@
     state.history.push(snap);
     if (state.history.length > 60) state.history.shift();
     state.historyIndex = state.history.length - 1;
+    updateHistoryButtons();
     markUnsaved(true);
   }
 
@@ -67,6 +78,7 @@
     state.edges = snap.edges;
     state.selected = null;
     state.editingNodeId = null;
+    updateHistoryButtons();
     renderAll();
     syncInspector();
     showToast('Undo');
@@ -80,6 +92,7 @@
     state.edges = snap.edges;
     state.selected = null;
     state.editingNodeId = null;
+    updateHistoryButtons();
     renderAll();
     syncInspector();
     showToast('Redo');
@@ -89,10 +102,11 @@
   function applyTheme(dark) {
     document.documentElement.classList.toggle('dark', dark);
     localStorage.setItem(C.THEME_KEY, dark ? 'dark' : 'light');
-    dom.btnTheme.textContent = dark ? '☀' : '☾';
+    dom.iconMoon.classList.toggle('hidden', dark);
+    dom.iconSun.classList.toggle('hidden', !dark);
     dom.btnTheme.title = dark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', dark ? '#121212' : '#FAF8F3');
+    if (metaTheme) metaTheme.setAttribute('content', dark ? '#111111' : '#165B63');
     renderPalette();
     renderSwatches();
     renderAll();
@@ -107,7 +121,7 @@
   function renderAll() {
     renderNodes();
     renderEdges();
-    if (state.traceMode) applyTraceHighlights();
+    if (state.traceActive) applyTraceHighlights();
     applyWorldTransform();
   }
 
@@ -143,19 +157,29 @@
               ? `<textarea class="inline-textarea">${M.escapeHtml(node.text)}</textarea>`
               : `<div style="width:100%;">${M.formatRichText(node.text, node.autoMath !== false)}</div>`}
           </div>
+          <!-- 4 Edge Resize Strips -->
+          <div class="resize-edge re-n" data-resize="n"></div>
+          <div class="resize-edge re-s" data-resize="s"></div>
+          <div class="resize-edge re-w" data-resize="w"></div>
+          <div class="resize-edge re-e" data-resize="e"></div>
+          <!-- 4 Connection Ports -->
           <div class="node-port${isPendingFrom && state.pendingConnect.port === 'top' ? ' port-active' : ''}" data-port="top" style="left:50%;top:0%;"></div>
           <div class="node-port${isPendingFrom && state.pendingConnect.port === 'right' ? ' port-active' : ''}" data-port="right" style="left:calc(100% - ${sk}px);top:50%;"></div>
           <div class="node-port${isPendingFrom && state.pendingConnect.port === 'bottom' ? ' port-active' : ''}" data-port="bottom" style="left:50%;top:100%;"></div>
           <div class="node-port${isPendingFrom && state.pendingConnect.port === 'left' ? ' port-active' : ''}" data-port="left" style="left:${sk}px;top:50%;"></div>
-          <div class="resize-handle" title="Drag to resize"></div>
+          <!-- 4 Corner Resize Handles -->
+          <div class="resize-handle rh-nw" data-resize="nw" title="Resize (Shift = keep ratio)"></div>
+          <div class="resize-handle rh-ne" data-resize="ne" title="Resize (Shift = keep ratio)"></div>
+          <div class="resize-handle rh-sw" data-resize="sw" title="Resize (Shift = keep ratio)"></div>
+          <div class="resize-handle rh-se" data-resize="se" title="Resize (Shift = keep ratio)"></div>
         </div>
       `;
 
       el.addEventListener('pointerdown', (e) => onNodePointerDown(e, node));
       el.addEventListener('dblclick', (e) => {
-        if (e.target.closest('.node-port') || e.target.closest('.resize-handle')) return;
+        if (e.target.closest('.node-port') || e.target.closest('[data-resize]')) return;
         e.stopPropagation();
-        if (!state.traceMode) startInlineEdit(node.id);
+        if (!state.traceActive) startInlineEdit(node.id);
       });
 
       if (isEditing) {
@@ -181,13 +205,15 @@
       el.querySelectorAll('.node-port').forEach((portEl) => {
         portEl.addEventListener('pointerdown', (e) => {
           e.stopPropagation();
-          if (!state.traceMode) startConnecting(e, node.id, portEl.dataset.port);
+          if (!state.traceActive) startConnecting(e, node.id, portEl.dataset.port);
         });
       });
 
-      el.querySelector('.resize-handle').addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        startResizing(e, node);
+      el.querySelectorAll('[data-resize]').forEach((hEl) => {
+        hEl.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          if (!state.traceActive) startResizing(e, node, hEl.dataset.resize);
+        });
       });
 
       dom.nodesLayer.appendChild(el);
@@ -231,12 +257,12 @@
 
       hit.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
-        if (!state.traceMode) selectItem('edge', edge.id);
+        if (!state.traceActive) selectItem('edge', edge.id, true);
       });
       hit.addEventListener('dblclick', (e) => {
         e.stopPropagation();
-        if (state.traceMode) return;
-        selectItem('edge', edge.id);
+        if (state.traceActive) return;
+        selectItem('edge', edge.id, true);
         dom.inspEdgeLabel.focus();
         dom.inspEdgeLabel.select();
       });
@@ -253,12 +279,12 @@
         pill.innerHTML = M.formatRichText(edge.label, true);
         pill.addEventListener('pointerdown', (e) => {
           e.stopPropagation();
-          if (!state.traceMode) selectItem('edge', edge.id);
+          if (!state.traceActive) selectItem('edge', edge.id, true);
         });
         pill.addEventListener('dblclick', (e) => {
           e.stopPropagation();
-          if (state.traceMode) return;
-          selectItem('edge', edge.id);
+          if (state.traceActive) return;
+          selectItem('edge', edge.id, true);
           dom.inspEdgeLabel.focus();
           dom.inspEdgeLabel.select();
         });
@@ -267,7 +293,7 @@
     }
   }
 
-  /* Unified Pointer Engine (Mouse + Touch + Pinch Zoom + Tap-to-Connect) */
+  /* Unified Pointer Engine (8-Way Resize + Aspect Lock + Touch Pinch + Tap-to-Connect) */
   let dragOp = null;
   const activePointers = new Map();
   let pinchState = null;
@@ -297,7 +323,7 @@
     state.edges.push(edge);
     pushHistory();
     clearPendingConnect();
-    selectItem('edge', edge.id);
+    selectItem('edge', edge.id, true);
     showToast('Connected');
   }
 
@@ -309,12 +335,11 @@
 
   function onNodePointerDown(e, node) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.target.closest('.node-port') || e.target.closest('.resize-handle') || e.target.closest('textarea')) return;
+    if (e.target.closest('.node-port') || e.target.closest('[data-resize]') || e.target.closest('textarea')) return;
     e.stopPropagation();
 
-    if (state.traceMode) { startTraceFrom(node.id); return; }
+    if (state.traceActive) { startTraceFrom(node.id); return; }
 
-    // Complete tap-to-connect if active
     if (state.pendingConnect) {
       if (state.pendingConnect.nodeId !== node.id) {
         createConnection(state.pendingConnect.nodeId, state.pendingConnect.port, node.id, 'auto');
@@ -325,7 +350,6 @@
       return;
     }
 
-    // Touch double-tap to inline edit
     if (e.pointerType !== 'mouse') {
       const now = Date.now();
       if (lastTap.id === node.id && now - lastTap.time < 320) {
@@ -337,7 +361,7 @@
     }
 
     if (state.editingNodeId && state.editingNodeId !== node.id) finishInlineEdit();
-    selectItem('node', node.id, false);
+    selectItem('node', node.id, !isMobile());
 
     dragOp = {
       kind: 'move-node',
@@ -351,13 +375,16 @@
     };
   }
 
-  function startResizing(e, node) {
+  function startResizing(e, node, dir) {
     dragOp = {
       kind: 'resize-node',
+      dir: dir || 'se',
       pointerId: e.pointerId,
       node,
       startX: e.clientX,
       startY: e.clientY,
+      origX: node.x,
+      origY: node.y,
       origW: node.w,
       origH: node.h,
       moved: false
@@ -365,7 +392,6 @@
   }
 
   function startConnecting(e, fromNodeId, fromPort) {
-    // If already tap-connecting from another node, finish connection directly to this port
     if (state.pendingConnect && state.pendingConnect.nodeId !== fromNodeId) {
       createConnection(state.pendingConnect.nodeId, state.pendingConnect.port, fromNodeId, fromPort);
       return;
@@ -410,7 +436,7 @@
       if (e.target.closest('.flow-node') || e.target.closest('.edge-label-pill')) return;
       if (state.editingNodeId) finishInlineEdit();
       if (state.pendingConnect) { clearPendingConnect(); renderNodes(); }
-      if (!state.traceMode) selectItem(null, null);
+      if (!state.traceActive) selectItem(null, null);
 
       dragOp = {
         kind: 'pan',
@@ -464,11 +490,42 @@
         const dx = (e.clientX - dragOp.startX) / state.zoom;
         const dy = (e.clientY - dragOp.startY) / state.zoom;
         dragOp.moved = true;
-        dragOp.node.w = Math.max(60, snapVal(dragOp.origW + dx));
-        dragOp.node.h = Math.max(44, snapVal(dragOp.origH + dy));
+
+        const dir = dragOp.dir;
+        const minW = dragOp.node.type === 'circle' ? 50 : 60;
+        const minH = dragOp.node.type === 'circle' ? 50 : 40;
+        let nx = dragOp.origX, ny = dragOp.origY, nw = dragOp.origW, nh = dragOp.origH;
+
+        if (dir.includes('e')) nw = Math.max(minW, snapVal(dragOp.origW + dx));
+        if (dir.includes('s')) nh = Math.max(minH, snapVal(dragOp.origH + dy));
+        if (dir.includes('w')) {
+          nw = Math.max(minW, snapVal(dragOp.origW - dx));
+          nx = dragOp.origX + (dragOp.origW - nw);
+        }
+        if (dir.includes('n')) {
+          nh = Math.max(minH, snapVal(dragOp.origH - dy));
+          ny = dragOp.origY + (dragOp.origH - nh);
+        }
+
+        // Shift key locks aspect ratio on corner drags; circles always stay 1:1
         if (dragOp.node.type === 'circle') {
-          const sz = Math.max(dragOp.node.w, dragOp.node.h);
-          dragOp.node.w = sz; dragOp.node.h = sz;
+          const sz = Math.max(minW, (dir === 'n' || dir === 's') ? nh : (dir === 'w' || dir === 'e') ? nw : Math.max(nw, nh));
+          if (dir.includes('w')) nx = dragOp.origX + (dragOp.origW - sz);
+          if (dir.includes('n')) ny = dragOp.origY + (dragOp.origH - sz);
+          nw = sz; nh = sz;
+        } else if (e.shiftKey && dir.length === 2) {
+          const ratio = dragOp.origW / dragOp.origH;
+          nh = Math.max(minH, snapVal(nw / ratio));
+          if (dir.includes('n')) ny = dragOp.origY + (dragOp.origH - nh);
+        }
+
+        dragOp.node.x = nx; dragOp.node.y = ny;
+        dragOp.node.w = nw; dragOp.node.h = nh;
+
+        // Live sync W/H inputs in inspector
+        if (state.selected?.kind === 'node' && state.selected.id === dragOp.node.id) {
+          dom.inspNodeW.value = nw;
+          dom.inspNodeH.value = nh;
         }
         renderNodes();
         renderEdges();
@@ -495,7 +552,6 @@
       } else if (dragOp.kind === 'connect') {
         dom.tempEdge.classList.add('hidden');
         if (!dragOp.dragged) {
-          // Tap-to-connect mode (great for mobile!)
           state.pendingConnect = { nodeId: dragOp.fromNodeId, port: dragOp.fromPort };
           dom.connectBanner.classList.remove('hidden');
           renderNodes();
@@ -518,7 +574,6 @@
     window.addEventListener('pointerup', endPointer);
     window.addEventListener('pointercancel', endPointer);
 
-    // Wheel zoom
     dom.canvasContainer.addEventListener('wheel', (e) => {
       e.preventDefault();
       const rect = dom.canvasContainer.getBoundingClientRect();
@@ -531,7 +586,6 @@
       applyWorldTransform();
     }, { passive: false });
 
-    // Drag-and-drop from shape palette
     dom.canvasContainer.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
     dom.canvasContainer.addEventListener('drop', (e) => {
       e.preventDefault();
@@ -541,6 +595,53 @@
       const pt = screenToWorld(e.clientX, e.clientY);
       addNode(def, snapVal(pt.x - def.defaultW / 2), snapVal(pt.y - def.defaultH / 2));
     });
+  }
+
+  /* Auto-Fit Shape Size to Text & Size Presets */
+  function fitNodeToText(node) {
+    const probe = document.createElement('div');
+    probe.style.cssText = `
+      position: fixed; left: -99999px; top: 0; visibility: hidden;
+      font-family: var(--font-sans); font-size: ${node.fontSize || 13}px;
+      line-height: 1.3; text-align: center; max-width: 340px; white-space: pre-wrap; word-break: break-word;
+    `;
+    probe.innerHTML = M.formatRichText(node.text || 'Text', node.autoMath !== false);
+    document.body.appendChild(probe);
+    const rect = probe.getBoundingClientRect();
+    probe.remove();
+
+    let w = Math.ceil(rect.width) + 34;
+    let h = Math.ceil(rect.height) + 24;
+
+    if (node.type === 'diamond') { w = Math.ceil(w * 1.42) + 24; h = Math.ceil(h * 1.6) + 22; }
+    else if (node.type === 'parallelogram') { w += 34; }
+    else if (node.type === 'subprocess') { w += 26; }
+    else if (node.type === 'cylinder') { h += 24; }
+    else if (node.type === 'circle') { const d = Math.max(w, h) + 14; w = d; h = d; }
+
+    const cx = node.x + node.w / 2, cy = node.y + node.h / 2;
+    node.w = Math.max(60, snapVal(w));
+    node.h = Math.max(44, snapVal(h));
+    node.x = snapVal(cx - node.w / 2);
+    node.y = snapVal(cy - node.h / 2);
+    pushHistory();
+    renderAll();
+    syncInspector();
+    showToast('Fitted to text');
+  }
+
+  function applySizePreset(node, preset) {
+    const def = C.SHAPE_DEFS.find((s) => s.type === node.type) || C.SHAPE_DEFS[1];
+    const mult = preset === 'compact' ? 0.78 : preset === 'large' ? 1.35 : 1;
+    const cx = node.x + node.w / 2, cy = node.y + node.h / 2;
+    node.w = Math.max(60, snapVal(def.defaultW * mult));
+    node.h = Math.max(44, snapVal(def.defaultH * mult));
+    if (node.type === 'circle') { const d = Math.max(node.w, node.h); node.w = d; node.h = d; }
+    node.x = snapVal(cx - node.w / 2);
+    node.y = snapVal(cy - node.h / 2);
+    pushHistory();
+    renderAll();
+    syncInspector();
   }
 
   /* Selection, Inspector & Drawers */
@@ -565,7 +666,7 @@
 
   function startInlineEdit(nodeId) {
     state.editingNodeId = nodeId;
-    selectItem('node', nodeId, false);
+    selectItem('node', nodeId, !isMobile());
     renderNodes();
   }
 
@@ -608,7 +709,12 @@
       dom.inspNodeText.value = node.text;
       dom.inspAutoMath.checked = node.autoMath !== false;
       dom.inspNodeShape.value = node.type;
-      dom.inspCustomColor.value = G.resolveNodeVisuals(node.fill).fill;
+      dom.inspNodeW.value = Math.round(node.w);
+      dom.inspNodeH.value = Math.round(node.h);
+      const visFill = G.resolveNodeVisuals(node.fill).fill;
+      dom.inspCustomColor.value = visFill;
+      dom.inspColorHex.textContent = visFill.toUpperCase();
+      renderSwatches();
     } else if (state.selected.kind === 'edge') {
       const edge = state.edges.find((e) => e.id === state.selected.id);
       if (!edge) { dom.inspector.classList.add('hidden'); return; }
@@ -671,11 +777,11 @@
     const copy = { ...deepClone(orig), id: nextId('n'), x: orig.x + 28, y: orig.y + 28 };
     state.nodes.push(copy);
     pushHistory();
-    selectItem('node', copy.id);
+    selectItem('node', copy.id, !isMobile());
     showToast('Duplicated');
   }
 
-  /* Auto-Layout, Fit & Trace */
+  /* Auto-Layout, Fit & Run/Stop Trace */
   function autoLayout() {
     if (!state.nodes.length) return;
     const incoming = new Set(state.edges.map((e) => e.to));
@@ -735,23 +841,41 @@
     applyWorldTransform();
   }
 
-  function toggleTraceMode() {
-    state.traceMode = !state.traceMode;
-    dom.menuTraceLabel.textContent = state.traceMode ? 'On' : 'Off';
-    if (state.traceMode) {
-      finishInlineEdit();
-      clearPendingConnect();
-      selectItem(null, null);
-      dom.traceBar.classList.remove('hidden');
-      const incoming = new Set(state.edges.map((e) => e.to));
-      const root = state.nodes.find((n) => !incoming.has(n.id)) || state.nodes[0];
-      if (root) startTraceFrom(root.id);
-      else { dom.traceCurrent.textContent = 'Canvas is empty.'; dom.traceOptions.innerHTML = ''; }
-    } else {
-      dom.traceBar.classList.add('hidden');
-      state.traceHistory = [];
-      dom.nodesLayer.querySelectorAll('.flow-node').forEach((el) => el.classList.remove('trace-active', 'trace-dimmed'));
-    }
+  function startTrace() {
+    if (!state.nodes.length) { showToast('Add a shape first'); return; }
+    const selectedNodeId = state.selected?.kind === 'node' ? state.selected.id : null;
+    finishInlineEdit();
+    clearPendingConnect();
+    selectItem(null, null);
+
+    state.traceActive = true;
+    dom.btnTrace.classList.remove('btn-butter');
+    dom.btnTrace.classList.add('btn-tracing');
+    dom.iconTracePlay.classList.add('hidden');
+    dom.iconTraceStop.classList.remove('hidden');
+    dom.traceBtnLabel.textContent = 'Stop';
+    dom.btnTrace.title = 'Stop Trace Walkthrough';
+    dom.traceBar.classList.remove('hidden');
+
+    const incoming = new Set(state.edges.map((e) => e.to));
+    const startNode = (selectedNodeId && state.nodes.find((n) => n.id === selectedNodeId))
+      || state.nodes.find((n) => !incoming.has(n.id))
+      || state.nodes[0];
+    startTraceFrom(startNode.id);
+  }
+
+  function stopTrace() {
+    if (!state.traceActive) return;
+    state.traceActive = false;
+    state.traceHistory = [];
+    dom.btnTrace.classList.add('btn-butter');
+    dom.btnTrace.classList.remove('btn-tracing');
+    dom.iconTracePlay.classList.remove('hidden');
+    dom.iconTraceStop.classList.add('hidden');
+    dom.traceBtnLabel.textContent = 'Trace';
+    dom.btnTrace.title = 'Step through your flowchart';
+    dom.traceBar.classList.add('hidden');
+    dom.nodesLayer.querySelectorAll('.flow-node').forEach((el) => el.classList.remove('trace-active', 'trace-dimmed'));
   }
 
   function startTraceFrom(nodeId) { state.traceHistory = [nodeId]; renderTraceStep(); }
@@ -860,14 +984,16 @@
     state.currentId = id;
     state.title = title;
     dom.titleInput.value = title;
+    syncTitleWidth();
     state.nodes = deepClone(nodes);
     state.edges = deepClone(edges);
     state.selected = null;
     state.editingNodeId = null;
     clearPendingConnect();
-    if (state.traceMode) toggleTraceMode();
+    stopTrace();
     state.history = [JSON.stringify({ nodes: state.nodes, edges: state.edges })];
     state.historyIndex = 0;
+    updateHistoryButtons();
     renderAll();
     syncInspector();
     requestAnimationFrame(fitToView);
@@ -875,7 +1001,7 @@
     markUnsaved(false);
   }
 
-  /* Shape Palette + Hover Tooltips + Swatches */
+  /* Shape Palette, Hover Tooltip, Pure Swatches & Visual Syntax Guide */
   function showShapeTooltip(def, rect) {
     if (isMobile()) return;
     const vis = G.resolveNodeVisuals(def.defaultFill);
@@ -932,22 +1058,48 @@
   function renderSwatches() {
     dom.colorSwatches.innerHTML = '';
     const dark = G.isDarkMode();
+    const selNode = state.selected?.kind === 'node' ? state.nodes.find((n) => n.id === state.selected.id) : null;
+    const selUpper = selNode ? String(selNode.fill || '').toUpperCase() : '';
+
     C.COLOR_SWATCHES.forEach((sw) => {
       const hex = dark ? sw.dark : sw.light;
+      const isActive = selUpper === sw.light.toUpperCase() || selUpper === sw.dark.toUpperCase();
       const b = document.createElement('button');
-      b.className = 'swatch-btn';
+      b.type = 'button';
+      b.className = `swatch-btn${isActive ? ' active' : ''}`;
       b.style.backgroundColor = hex;
-      b.style.color = G.hexLuminance(hex) < 135 ? '#EAEAEA' : '#222222';
-      b.textContent = sw.name.slice(0, 3);
+      b.title = sw.name;
+      b.setAttribute('aria-label', sw.name);
+      if (isActive) {
+        const tickColor = G.hexLuminance(hex) < 135 ? '#EAEAEA' : '#222222';
+        b.innerHTML = `<svg viewBox="0 0 16 16" style="width:12px;height:12px;" fill="none" stroke="${tickColor}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>`;
+      }
       b.addEventListener('click', () => {
         const n = state.nodes.find((x) => x.id === state.selected?.id);
         if (!n) return;
         n.fill = sw.light;
         dom.inspCustomColor.value = hex;
+        dom.inspColorHex.textContent = hex.toUpperCase();
         pushHistory();
+        renderSwatches();
         renderNodes();
       });
       dom.colorSwatches.appendChild(b);
+    });
+  }
+
+  function renderSyntaxTable(containerEl, examples, targetInput) {
+    containerEl.innerHTML = '';
+    examples.forEach((ex) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'syntax-row';
+      row.title = `Click to insert ${ex.insert}`;
+      row.innerHTML = `
+        <span class="syntax-code">${M.escapeHtml(ex.code)}</span>
+        <span class="syntax-preview">${M.formatRichText(ex.preview, true)}</span>`;
+      row.addEventListener('click', () => insertIntoField(targetInput, ex.insert));
+      containerEl.appendChild(row);
     });
   }
 
@@ -971,7 +1123,8 @@
   function bindUI() {
     Object.assign(dom, {
       titleInput: $('diagram-title-input'),
-      unsavedDot: $('unsaved-dot'),
+      titleSizer: $('title-sizer'),
+      saveBadge: $('save-status-badge'),
       sidebar: $('left-sidebar'),
       shapePalette: $('shape-palette'),
       savedList: $('saved-list'),
@@ -988,13 +1141,20 @@
       tooltip: $('shape-hover-tooltip'),
       backdrop: $('drawer-backdrop'),
       toast: $('toast'),
+      btnUndo: $('btn-undo'),
+      btnRedo: $('btn-redo'),
       btnTheme: $('btn-theme'),
+      iconMoon: $('icon-moon'),
+      iconSun: $('icon-sun'),
+      btnTrace: $('btn-trace'),
+      iconTracePlay: $('icon-trace-play'),
+      iconTraceStop: $('icon-trace-stop'),
+      traceBtnLabel: $('trace-btn-label'),
       btnInstall: $('menu-install'),
       btnMobileEdit: $('btn-mobile-edit'),
       exportDropdown: $('export-dropdown'),
       moreDropdown: $('more-dropdown'),
       menuGridLabel: $('menu-grid-label'),
-      menuTraceLabel: $('menu-trace-label'),
       traceBar: $('trace-bar'),
       traceCrumbs: $('trace-breadcrumbs'),
       traceStepType: $('trace-step-type'),
@@ -1007,7 +1167,10 @@
       inspNodeText: $('insp-node-text'),
       inspAutoMath: $('insp-auto-math'),
       inspNodeShape: $('insp-node-shape'),
+      inspNodeW: $('insp-node-w'),
+      inspNodeH: $('insp-node-h'),
       inspCustomColor: $('insp-custom-color'),
+      inspColorHex: $('insp-color-hex'),
       colorSwatches: $('insp-color-swatches'),
       inspEdgeLabel: $('insp-edge-label'),
       inspEdgeArrow: $('insp-edge-arrow'),
@@ -1015,11 +1178,12 @@
       inspEdgeTPort: $('insp-edge-tport')
     });
 
-    // Math Bars
+    // Math Symbol Grid (6x3) & Interactive Syntax Tables
     const nBar = $('insp-math-bar');
     C.MATH_SNIPPETS.forEach((sn) => {
       const b = document.createElement('button');
-      b.className = 'btn btn-sm btn-mono';
+      b.type = 'button';
+      b.className = 'math-sym-btn';
       b.textContent = sn.label;
       b.title = `Insert ${sn.insert}`;
       b.addEventListener('click', () => insertIntoField(dom.inspNodeText, sn.insert));
@@ -1029,13 +1193,16 @@
     const eBar = $('insp-edge-math-bar');
     C.EDGE_MATH_SNIPPETS.forEach((sn) => {
       const b = document.createElement('button');
+      b.type = 'button';
       b.className = 'btn btn-sm btn-mono';
       b.textContent = sn;
       b.addEventListener('click', () => insertIntoField(dom.inspEdgeLabel, sn));
       eBar.appendChild(b);
     });
 
-    // Math drawer toggles (collapsed by default)
+    renderSyntaxTable($('node-syntax-table'), C.SYNTAX_EXAMPLES, dom.inspNodeText);
+    renderSyntaxTable($('edge-syntax-table'), C.EDGE_SYNTAX_EXAMPLES, dom.inspEdgeLabel);
+
     [['btn-toggle-node-math', 'node-math-drawer', 'node-math-chev'],
      ['btn-toggle-edge-math', 'edge-math-drawer', 'edge-math-chev']].forEach(([btnId, drId, chId]) => {
       $(btnId).addEventListener('click', () => {
@@ -1058,26 +1225,15 @@
     $('btn-toggle-sidebar').addEventListener('click', () => {
       dom.sidebar.classList.contains('hidden') ? openSidebar() : closeSidebar();
     });
-    $('btn-mobile-add').addEventListener('click', () => {
-      $('tab-shapes').click();
-      openSidebar();
-    });
-    dom.btnMobileEdit.addEventListener('click', () => {
-      if (state.selected) syncInspector();
-    });
-    $('btn-close-inspector').addEventListener('click', () => {
-      dom.inspector.classList.add('hidden');
-      syncBackdrop();
-    });
-    dom.backdrop.addEventListener('click', () => {
-      closeSidebar();
-      dom.inspector.classList.add('hidden');
-      syncBackdrop();
-    });
+    $('btn-mobile-add').addEventListener('click', () => { $('tab-shapes').click(); openSidebar(); });
+    dom.btnMobileEdit.addEventListener('click', () => { if (state.selected) syncInspector(); });
+    $('btn-close-inspector').addEventListener('click', () => { dom.inspector.classList.add('hidden'); syncBackdrop(); });
+    dom.backdrop.addEventListener('click', () => { closeSidebar(); dom.inspector.classList.add('hidden'); syncBackdrop(); });
 
-    $('btn-undo').addEventListener('click', undo);
-    $('btn-redo').addEventListener('click', redo);
+    dom.btnUndo.addEventListener('click', undo);
+    dom.btnRedo.addEventListener('click', redo);
     dom.btnTheme.addEventListener('click', () => applyTheme(!G.isDarkMode()));
+    dom.btnTrace.addEventListener('click', () => (state.traceActive ? stopTrace() : startTrace()));
     $('btn-save').addEventListener('click', saveDiagram);
     $('btn-cancel-connect').addEventListener('click', () => { clearPendingConnect(); renderNodes(); });
 
@@ -1107,7 +1263,6 @@
     window.addEventListener('click', closeDropdowns);
 
     // More Menu Actions
-    $('menu-trace').addEventListener('click', toggleTraceMode);
     $('menu-layout').addEventListener('click', autoLayout);
     $('menu-grid').addEventListener('click', () => {
       state.snapToGrid = !state.snapToGrid;
@@ -1156,7 +1311,7 @@
     });
 
     // Trace controls
-    $('btn-trace-close').addEventListener('click', toggleTraceMode);
+    $('btn-trace-close').addEventListener('click', stopTrace);
     $('btn-trace-back').addEventListener('click', () => { if (state.traceHistory.length > 1) { state.traceHistory.pop(); renderTraceStep(); } });
     $('btn-trace-restart').addEventListener('click', () => { if (state.traceHistory.length) startTraceFrom(state.traceHistory[0]); });
 
@@ -1180,11 +1335,43 @@
       if (!n) return;
       n.type = dom.inspNodeShape.value;
       if (n.type === 'circle') { const s = Math.max(66, Math.min(n.w, n.h)); n.w = s; n.h = s; }
-      pushHistory(); renderAll();
+      pushHistory(); renderAll(); syncInspector();
     });
+
+    // Numeric W / H + Presets + Auto-Fit Text
+    const applyDimInput = () => {
+      const n = state.nodes.find((x) => x.id === state.selected?.id);
+      if (!n) return;
+      const w = Math.max(50, Math.min(900, Number(dom.inspNodeW.value) || n.w));
+      const h = Math.max(40, Math.min(700, Number(dom.inspNodeH.value) || n.h));
+      n.w = w; n.h = h;
+      if (n.type === 'circle') { const s = Math.max(w, h); n.w = s; n.h = s; dom.inspNodeW.value = s; dom.inspNodeH.value = s; }
+      markUnsaved(true);
+      renderAll();
+    };
+    dom.inspNodeW.addEventListener('input', applyDimInput);
+    dom.inspNodeH.addEventListener('input', applyDimInput);
+    dom.inspNodeW.addEventListener('change', pushHistory);
+    dom.inspNodeH.addEventListener('change', pushHistory);
+
+    document.querySelectorAll('[data-sizepreset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const n = state.nodes.find((x) => x.id === state.selected?.id);
+        if (n) applySizePreset(n, btn.dataset.sizepreset);
+      });
+    });
+    $('btn-fit-text').addEventListener('click', () => {
+      const n = state.nodes.find((x) => x.id === state.selected?.id);
+      if (n) fitNodeToText(n);
+    });
+
     dom.inspCustomColor.addEventListener('input', () => {
       const n = state.nodes.find((x) => x.id === state.selected?.id);
-      if (!n) return; n.fill = dom.inspCustomColor.value; renderNodes();
+      if (!n) return;
+      n.fill = dom.inspCustomColor.value;
+      dom.inspColorHex.textContent = n.fill.toUpperCase();
+      renderSwatches();
+      renderNodes();
     });
     dom.inspCustomColor.addEventListener('change', pushHistory);
     $('btn-node-solid').addEventListener('click', () => {
@@ -1251,23 +1438,45 @@
     });
     $('btn-del-edge').addEventListener('click', deleteSelected);
 
-    dom.titleInput.addEventListener('input', () => { state.title = dom.titleInput.value; markUnsaved(true); });
+    dom.titleInput.addEventListener('input', () => {
+      state.title = dom.titleInput.value;
+      syncTitleWidth();
+      markUnsaved(true);
+    });
 
-    // Keyboard shortcuts
+    // Keyboard shortcuts (including Alt + Arrow keys to resize selected shape)
     window.addEventListener('keydown', (e) => {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.altKey && state.selected?.kind === 'node' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        const n = state.nodes.find((x) => x.id === state.selected.id);
+        if (!n) return;
+        const step = e.shiftKey ? 20 : 10;
+        if (e.key === 'ArrowRight') n.w = Math.min(900, n.w + step);
+        if (e.key === 'ArrowLeft')  n.w = Math.max(60, n.w - step);
+        if (e.key === 'ArrowDown')  n.h = Math.min(700, n.h + step);
+        if (e.key === 'ArrowUp')    n.h = Math.max(40, n.h - step);
+        if (n.type === 'circle') { const s = Math.max(n.w, n.h); n.w = s; n.h = s; }
+        pushHistory();
+        renderAll();
+        syncInspector();
+        return;
+      }
+
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelectedNode(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveDiagram(); }
-      else if (e.key === 'Escape') { clearPendingConnect(); selectItem(null, null); }
+      else if (e.key === 'Escape') {
+        if (state.traceActive) stopTrace();
+        else { clearPendingConnect(); selectItem(null, null); }
+      }
     });
 
     setupPointerListeners();
-
-    // Start sidebar closed on mobile for full-canvas view
     if (isMobile()) dom.sidebar.classList.add('hidden');
   }
 

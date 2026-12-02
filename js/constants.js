@@ -64,36 +64,59 @@ window.MermaidApp.CONSTANTS = {
   ],
 
   COLOR_SWATCHES: [
-    { name: 'Butter',   light: '#FEF3C7', dark: '#3A3420' },
-    { name: 'Sage',     light: '#D1FAE5', dark: '#1F3328' },
-    { name: 'Sky',      light: '#DBEAFE', dark: '#2A2D32' },
-    { name: 'Blush',    light: '#FCE7F3', dark: '#36242E' },
-    { name: 'Lavender', light: '#EDE9FE', dark: '#2E2838' },
-    { name: 'Peach',    light: '#FFEDD5', dark: '#382B1E' },
-    { name: 'Coral',    light: '#FEE2E2', dark: '#3A2323' },
-    { name: 'Paper',    light: '#FFFFFF', dark: '#242424' }
+    { name: 'Yellow', light: '#FEF3C7', dark: '#3A3420' },
+    { name: 'Green',  light: '#D1FAE5', dark: '#1F3328' },
+    { name: 'Blue',   light: '#DBEAFE', dark: '#2A2D32' },
+    { name: 'Pink',   light: '#FCE7F3', dark: '#36242E' },
+    { name: 'Purple', light: '#EDE9FE', dark: '#2E2838' },
+    { name: 'Orange', light: '#FFEDD5', dark: '#382B1E' },
+    { name: 'Red',    light: '#FEE2E2', dark: '#3A2323' },
+    { name: 'Neutral', light: '#FFFFFF', dark: '#242424' }
   ],
 
+  // 18 items = clean 6x3 balanced grid (no orphan row)
   MATH_SNIPPETS: [
     { label: '√x', insert: 'sqrt()' },
     { label: 'a/b', insert: 'frac(a, b)' },
     { label: 'x²', insert: '^2' },
     { label: 'xₙ', insert: '_n' },
     { label: '±', insert: '+-' },
+    { label: '×', insert: '\\times' },
     { label: '≤', insert: '<=' },
     { label: '≥', insert: '>=' },
     { label: '≠', insert: '!=' },
+    { label: '≈', insert: '~=' },
+    { label: '°', insert: '°' },
+    { label: '∞', insert: '\\infty' },
     { label: 'π', insert: '\\pi' },
     { label: 'φ', insert: '\\phi' },
     { label: 'θ', insert: '\\theta' },
     { label: 'Δ', insert: '\\Delta' },
-    { label: '°', insert: '°' },
-    { label: '∞', insert: '\\infty' },
     { label: '∑', insert: '$\\sum_{i=1}^{n}$' },
     { label: '∫', insert: '$\\int_{a}^{b}$' }
   ],
 
-  EDGE_MATH_SNIPPETS: ['\\phi = 20°', '\\Delta > 0', '<=', '>=', '!=', '+-', 'sqrt()'],
+  SYNTAX_EXAMPLES: [
+    { code: 'sqrt(5)',     preview: 'sqrt(5)',     insert: 'sqrt(5)' },
+    { code: 'root(3, 8)',  preview: 'root(3, 8)',  insert: 'root(3, 8)' },
+    { code: 'frac(a, b)',  preview: 'frac(a, b)',  insert: 'frac(a, b)' },
+    { code: '1/2',         preview: '1/2',         insert: '1/2' },
+    { code: 'x^(n+1)',     preview: 'x^(n+1)',     insert: 'x^(n+1)' },
+    { code: 'x_{i+1}',     preview: 'x_{i+1}',     insert: 'x_{i+1}' },
+    { code: '\\phi, \\pi, \\Delta', preview: '\\phi, \\pi, \\Delta', insert: '\\phi' },
+    { code: '+- <= >= !=', preview: '+- <= >= !=', insert: '+-' },
+    { code: '**bold** *it*', preview: '**bold** *it*', insert: '**bold**' },
+    { code: '$LaTeX$',     preview: '$\\sum_{i=1}^{n} i$', insert: '$\\sum_{i=1}^{n}$' }
+  ],
+
+  EDGE_MATH_SNIPPETS: ['\\phi = 20°', '\\Delta > 0', '<=', '>=', '!=', '+-', 'sqrt()', 'a/b'],
+
+  EDGE_SYNTAX_EXAMPLES: [
+    { code: '\\Delta > 0', preview: '\\Delta > 0', insert: '\\Delta > 0' },
+    { code: '\\phi = 20°', preview: '\\phi = 20°', insert: '\\phi = 20°' },
+    { code: 'x <= 10',     preview: 'x <= 10',     insert: 'x <= 10' },
+    { code: 'a/b != 0',    preview: 'a/b != 0',    insert: 'a/b != 0' }
+  ],
 
   SIMPLE_EXAMPLE: {
     title: 'Simple Flowchart',

@@ -23,6 +23,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 
   <link rel="stylesheet" href="./css/styles.css" />
+  <script defer src="./js/version.js"></script>
   <script defer src="./js/constants.js"></script>
   <script defer src="./js/math.js"></script>
   <script defer src="./js/geometry.js"></script>
@@ -86,7 +87,7 @@
 
         <button id="btn-import-modal" class="btn hide-mobile" title="Paste AI JSON or open .json project">Import</button>
 
-        <div class="menu-anchor">
+        <div class="menu-anchor hide-sm">
           <button id="btn-export-menu" class="btn">
             <span>Export</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
@@ -108,13 +109,33 @@
             </svg>
           </button>
           <div id="more-dropdown" class="dropdown hidden">
+            <!-- Mobile-only quick Undo / Redo -->
+            <div class="dropdown-row-2 show-sm show-sm-grid">
+              <button id="menu-undo" type="button" class="btn btn-sm btn-soft">Undo</button>
+              <button id="menu-redo" type="button" class="btn btn-sm btn-soft">Redo</button>
+            </div>
+            <div class="dropdown-sep show-sm"></div>
+
             <button id="menu-import" class="dropdown-item"><span>Import AI / JSON</span><span class="dropdown-meta">Paste / File</span></button>
+
+            <!-- Mobile-only Exports -->
+            <div class="show-sm">
+              <div class="dropdown-sep"></div>
+              <button id="menu-exp-png" class="dropdown-item"><span>Download PNG</span><span class="dropdown-meta">HD .png</span></button>
+              <button id="menu-exp-svg" class="dropdown-item"><span>Download SVG</span><span class="dropdown-meta">.svg</span></button>
+              <button id="menu-exp-mmd" class="dropdown-item"><span>Mermaid Code</span><span class="dropdown-meta">.mmd</span></button>
+              <button id="menu-exp-json" class="dropdown-item"><span>Project JSON</span><span class="dropdown-meta">.json</span></button>
+              <div class="dropdown-sep"></div>
+            </div>
+
             <button id="menu-layout" class="dropdown-item"><span>Auto-Layout</span><span class="dropdown-meta">Arrange</span></button>
             <button id="menu-grid" class="dropdown-item"><span>Snap to Grid</span><span id="menu-grid-label" class="dropdown-meta">On</span></button>
             <div class="dropdown-sep"></div>
             <button id="menu-new" class="dropdown-item"><span>New Blank Canvas</span></button>
             <button id="menu-example" class="dropdown-item"><span>Load Simple Example</span></button>
             <button id="menu-install" class="dropdown-item hidden"><span>Install App (Offline)</span><span class="dropdown-meta">PWA</span></button>
+            <div class="dropdown-sep"></div>
+            <div class="dropdown-version"><span>Mermaid</span><span class="app-version"></span></div>
           </div>
         </div>
       </div>
@@ -148,6 +169,11 @@
             <span id="saved-count" class="badge">0</span>
           </div>
           <div id="saved-list"></div>
+        </div>
+
+        <div class="sidebar-foot">
+          <span>Mermaid</span>
+          <span class="app-version"></span>
         </div>
       </aside>
 
@@ -224,6 +250,7 @@
           <div><strong>Pinch / wheel</strong> — zoom canvas</div>
           <div><strong>Ctrl+Z / Y</strong> — undo / redo</div>
           <div><strong>Ctrl+D / Del</strong> — duplicate / delete</div>
+          <div class="help-ver"><span>Version</span><span class="app-version"></span></div>
         </div>
 
         <!-- INTERACTIVE TRACE / SOLVER DOCK -->
@@ -246,7 +273,6 @@
               </div>
             </div>
 
-            <!-- Live Knowns / Variables Strip (auto-shown when variables exist) -->
             <div id="trace-vars-strip" class="trace-vars-strip hidden"></div>
 
             <div class="trace-card">
@@ -257,7 +283,6 @@
                 </div>
                 <div id="trace-options" class="flex-wrap"></div>
               </div>
-              <!-- Dynamic Solver Interactive Body (Input fields / Gate checks / Formula calculation) -->
               <div id="trace-detail-box" class="hidden"></div>
             </div>
           </div>
@@ -278,14 +303,12 @@
             <textarea id="insp-node-text" rows="3" class="field" placeholder="Type text (**bold**, *italic*, `code`)..."></textarea>
           </div>
 
-          <!-- Toggleable Solver Logic Drawer -->
           <div>
             <button id="btn-toggle-node-logic" type="button" class="btn btn-soft btn-full" style="justify-content:space-between;">
               <span>Solver Logic</span>
               <span id="node-logic-chev" class="btn-mono">▸</span>
             </button>
             <div id="node-logic-drawer" class="math-drawer hidden">
-              <!-- Formula Config -->
               <div id="logic-section-formula" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
                 <div class="grid-2">
                   <div>
@@ -304,27 +327,23 @@
                 </div>
               </div>
 
-              <!-- Input / Ask Config -->
               <div id="logic-section-inputs" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
                 <span class="insp-label" style="margin-bottom:0;">Variables to Ask (Var | Label | Unit)</span>
                 <div id="insp-logic-inputs-list" style="display:flex;flex-direction:column;gap:5px;"></div>
                 <button id="btn-add-logic-input" type="button" class="btn btn-sm btn-soft btn-full">+ Add Variable Prompt</button>
               </div>
 
-              <!-- AND / OR Gate Config -->
               <div id="logic-section-gate" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
                 <span id="logic-gate-label" class="insp-label" style="margin-bottom:0;">Required Variables (comma-separated)</span>
                 <input id="insp-logic-requires" type="text" class="field" placeholder="e.g. D, T" />
               </div>
 
-              <!-- Hint for non-solver shapes -->
               <div id="logic-section-generic" style="font-size:11px;color:var(--ink-muted);line-height:1.45;">
                 Switch shape to <strong>Input / Ask</strong>, <strong>Formula</strong>, <strong>AND Gate</strong>, or <strong>OR Gate</strong> to attach runnable solver logic.
               </div>
             </div>
           </div>
 
-          <!-- Toggleable Math Options & Visual Cheat Sheet -->
           <div>
             <button id="btn-toggle-node-math" type="button" class="btn btn-soft btn-full" style="justify-content:space-between;">
               <span>Math Options &amp; Syntax</span>
@@ -439,7 +458,6 @@
             </div>
           </div>
 
-          <!-- Semantic Arrow Kind -->
           <div class="insp-section">
             <span class="insp-label">Arrow Meaning</span>
             <div class="edge-kind-grid">
@@ -451,7 +469,6 @@
             </div>
           </div>
 
-          <!-- Edge Condition Logic -->
           <div>
             <button id="btn-toggle-edge-logic" type="button" class="btn btn-soft btn-full" style="justify-content:space-between;">
               <span>Auto-Branch Condition</span>

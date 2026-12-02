@@ -63,6 +63,8 @@
   function updateHistoryButtons() {
     dom.btnUndo.disabled = state.historyIndex <= 0;
     dom.btnRedo.disabled = state.historyIndex >= state.history.length - 1;
+    if (dom.menuUndo) dom.menuUndo.disabled = dom.btnUndo.disabled;
+    if (dom.menuRedo) dom.menuRedo.disabled = dom.btnRedo.disabled;
   }
 
   function pushHistory() {
@@ -1498,6 +1500,8 @@
       toast: $('toast'),
       btnUndo: $('btn-undo'),
       btnRedo: $('btn-redo'),
+      menuUndo: $('menu-undo'),
+      menuRedo: $('menu-redo'),
       btnTheme: $('btn-theme'),
       iconMoon: $('icon-moon'),
       iconSun: $('icon-sun'),
@@ -1679,6 +1683,18 @@
     $('exp-svg').addEventListener('click', () => X.exportSvg(state, showToast));
     $('exp-mmd').addEventListener('click', () => X.exportMmd(state, showToast));
     $('exp-json').addEventListener('click', () => X.exportJson(state, showToast));
+
+    // Mobile overflow menu bindings (Undo/Redo keep menu open; Exports mirror desktop)
+    $('menu-undo').addEventListener('click', (e) => { e.stopPropagation(); undo(); });
+    $('menu-redo').addEventListener('click', (e) => { e.stopPropagation(); redo(); });
+    $('menu-exp-png').addEventListener('click', () => { finishInlineEdit(); selectItem(null, null); X.exportPng(state, showToast); });
+    $('menu-exp-svg').addEventListener('click', () => X.exportSvg(state, showToast));
+    $('menu-exp-mmd').addEventListener('click', () => X.exportMmd(state, showToast));
+    $('menu-exp-json').addEventListener('click', () => X.exportJson(state, showToast));
+
+    // Populate version badges
+    const ver = window.MermaidApp.VERSION || '';
+    document.querySelectorAll('.app-version').forEach((el) => { el.textContent = ver; });
 
     // Trace controls
     $('btn-trace-close').addEventListener('click', stopTrace);

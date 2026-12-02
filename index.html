@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogicGrid — Conditional Math Flowchart Studio</title>
+
+  <!-- Google Fonts: Space Grotesk & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Space Grotesk"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            canvas: '#FAF8F3',
+            stoneSoft: '#F3EFE6',
+            ink: '#262626',
+            butter: '#FEF3C7',
+            sage: '#D1FAE5',
+            sky: '#DBEAFE',
+            blush: '#FCE7F3',
+            lavender: '#EDE9FE',
+            peach: '#FFEDD5',
+            coral: '#FEE2E2',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Mermaid.js v10 -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+
+  <style>
+    /* STRICT SOFT NEO-BRUTALIST RULES: ZERO SHADOWS, THIN CRISP OUTLINES */
+    *, *::before, *::after {
+      box-shadow: none !important;
+      filter: none !important;
+    }
+
+    body {
+      background-color: #FAF8F3;
+      color: #262626;
+      font-family: 'Space Grotesk', sans-serif;
+      overflow: hidden;
+    }
+
+    /* Subtle architectural dot grid for the diagram canvas */
+    .dot-grid {
+      background-color: #FAF8F3;
+      background-image: radial-gradient(#C8C4B8 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Thin crisp borders */
+    .nb-border {
+      border: 1px solid #262626;
+    }
+    .nb-border-thick {
+      border: 1.5px solid #262626;
+    }
+    .nb-btn {
+      border: 1px solid #262626;
+      border-radius: 3px;
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+    .nb-btn:hover {
+      background-color: #F3EFE6;
+    }
+    .nb-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Custom thin scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3EFE6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262626;
+      border-radius: 0px;
+    }
+
+    /* Mermaid SVG Node interactivity & selection highlights */
+    #diagram-viewport svg {
+      max-width: none !important;
+      user-select: none;
+    }
+    #diagram-viewport .node {
+      cursor: pointer;
+    }
+    #diagram-viewport .node:hover rect,
+    #diagram-viewport .node:hover polygon,
+    #diagram-viewport .node:hover circle,
+    #diagram-viewport .node:hover path {
+      stroke-width: 2.25px !important;
+    }
+    #diagram-viewport .node.nb-selected rect,
+    #diagram-viewport .node.nb-selected polygon,
+    #diagram-viewport .node.nb-selected circle,
+    #diagram-viewport .node.nb-selected path {
+      stroke: #262626 !important;
+      stroke-width: 2.5px !important;
+      stroke-dasharray: 5 3 !important;
+    }
+
+    /* Trace Mode SVG highlights */
+    #diagram-viewport .node.trace-active rect,
+    #diagram-viewport .node.trace-active polygon,
+    #diagram-viewport .node.trace-active circle,
+    #diagram-viewport .node.trace-active path {
+      stroke: #262626 !important;
+      stroke-width: 3px !important;
+      fill: #FEF3C7 !important;
+    }
+    #diagram-viewport .node.trace-visited rect,
+    #diagram-viewport .node.trace-visited polygon,
+    #diagram-viewport .node.trace-visited circle,
+    #diagram-viewport .node.trace-visited path {
+      stroke: #262626 !important;
+      stroke-width: 2px !important;
+    }
+    #diagram-viewport .node.trace-dimmed {
+      opacity: 0.35;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-canvas text-ink select-none">
+
+  <!-- TOP HEADER BAR -->
+  <header class="h-14 bg-white border-b border-ink flex items-center justify-between px-3 gap-2 shrink-0 z-30">
+    <!-- Left: Sidebar toggle + Logo + Title Input -->
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="btn-toggle-sidebar" title="Toggle Library Sidebar" class="nb-btn p-2 bg-white flex items-center justify-center">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="flex items-center gap-1.5 pr-2 border-r border-ink">
+        <div class="w-6 h-6 bg-butter border border-ink rounded-[2px] flex items-center justify-center font-mono text-xs font-bold">LG</div>
+        <span class="font-bold tracking-tight text-sm hidden sm:inline">LogicGrid</span>
+      </div>
+      <input id="diagram-title-input" type="text" value="Spur Gear Formula Selector"
+        class="font-semibold text-sm bg-transparent border border-transparent hover:border-ink focus:border-ink focus:bg-canvas px-2 py-1 rounded-[2px] outline-none w-40 sm:w-64 truncate"
+        placeholder="Untitled Diagram" />
+      <span id="save-status-badge" class="hidden md:inline-block text-[11px] font-mono px-2 py-0.5 bg-sage border border-ink rounded-[2px]">Saved</span>
+    </div>
+
+    <!-- Right: Controls -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <!-- Editor Toggle -->
+      <button id="btn-toggle-editor" class="nb-btn px-2.5 py-1.5 text-xs font-medium bg-stoneSoft flex items-center gap-1.5" title="Toggle Code Editor">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M8 9l-3 3 3 3m8-6l3 3-3 3M14 4l-4 16"/></svg>
+        <span class="hidden lg:inline">Editor</span>
+      </button>
+
+      <!-- Layout Direction Toggle -->
+      <button id="btn-toggle-dir" class="nb-btn px-2.5 py-1.5 text-xs font-mono font-medium bg-white" title="Toggle Flow Direction (Top-Down / Left-Right)">
+        Dir: <span id="dir-label">TD</span>
+      </button>
+
+      <!-- Trace / Solve Mode Toggle -->
+      <button id="btn-trace-mode" class="nb-btn px-2.5 py-1.5 text-xs font-semibold bg-butter flex items-center gap-1.5" title="Step-by-step Condition Walkthrough">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Trace Mode</span>
+      </button>
+
+      <!-- Save Button -->
+      <button id="btn-save" class="nb-btn px-2.5 py-1.5 text-xs font-semibold bg-sage" title="Save to Local Storage">
+        Save
+      </button>
+
+      <!-- Export Dropdown -->
+      <div class="relative">
+        <button id="btn-export-menu" class="nb-btn px-2.5 py-1.5 text-xs font-medium bg-white flex items-center gap-1">
+          <span>Export</span>
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div id="export-dropdown" class="hidden absolute right-0 mt-1 w-44 bg-white border border-ink rounded-[3px] z-50 py-1 text-xs">
+          <button id="exp-svg" class="w-full text-left px-3 py-2 hover:bg-stoneSoft flex justify-between"><span>Download SVG</span><span class="font-mono text-[10px]">.svg</span></button>
+          <button id="exp-png" class="w-full text-left px-3 py-2 hover:bg-stoneSoft flex justify-between"><span>Download PNG (2x)</span><span class="font-mono text-[10px]">.png</span></button>
+          <button id="exp-mmd" class="w-full text-left px-3 py-2 hover:bg-stoneSoft flex justify-between"><span>Download Mermaid</span><span class="font-mono text-[10px]">.mmd</span></button>
+          <button id="exp-copy" class="w-full text-left px-3 py-2 hover:bg-stoneSoft flex justify-between"><span>Copy Code</span><span class="font-mono text-[10px]">⌘C</span></button>
+          <div class="border-t border-ink my-1"></div>
+          <label class="w-full text-left px-3 py-2 hover:bg-stoneSoft flex justify-between cursor-pointer">
+            <span>Import .mmd File</span>
+            <span class="font-mono text-[10px]">↑</span>
+            <input id="imp-mmd-input" type="file" accept=".mmd,.txt,.md" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN THREE-PANE WORKSPACE -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- LEFT SIDEBAR: Templates & Saved Diagrams -->
+    <aside id="left-sidebar" class="w-64 bg-stoneSoft border-r border-ink flex flex-col shrink-0 z-20 transition-all">
+      <div class="p-3 border-b border-ink">
+        <button id="btn-new-blank" class="w-full nb-btn py-2 px-3 bg-white text-xs font-semibold flex items-center justify-center gap-1.5">
+          <span>+ New Blank Diagram</span>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3 space-y-5">
+        <!-- Math & Logic Templates -->
+        <div>
+          <h3 class="text-[11px] font-mono uppercase tracking-wider text-neutral-600 mb-2 font-semibold">Math & Logic Templates</h3>
+          <div id="template-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Saved Diagrams -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-[11px] font-mono uppercase tracking-wider text-neutral-600 font-semibold">Saved Diagrams</h3>
+            <span id="saved-count" class="text-[10px] font-mono px-1.5 py-0.5 bg-white border border-ink rounded-[2px]">0</span>
+          </div>
+          <div id="saved-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MIDDLE PANEL: Code Editor & Quick Condition Builder -->
+    <section id="editor-panel" class="w-full sm:w-80 md:w-96 bg-white border-r border-ink flex flex-col shrink-0 z-10">
+      <!-- Quick Insert Condition Bar -->
+      <div class="p-2 border-b border-ink bg-stoneSoft">
+        <div class="text-[10px] font-mono uppercase tracking-wider text-neutral-600 mb-1.5">Quick Insert Blocks</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button data-snippet="ifelse" class="nb-btn px-2 py-1 text-[11px] font-medium bg-butter">+ If/Else</button>
+          <button data-snippet="formula" class="nb-btn px-2 py-1 text-[11px] font-medium bg-sage">+ Formula Box</button>
+          <button data-snippet="multi" class="nb-btn px-2 py-1 text-[11px] font-medium bg-sky">+ 3-Way Branch</button>
+        </div>
+      </div>
+
+      <!-- Math Symbol Bar -->
+      <div class="p-2 border-b border-ink bg-white">
+        <div class="text-[10px] font-mono uppercase tracking-wider text-neutral-600 mb-1">Math Symbols (Insert at Cursor)</div>
+        <div id="math-symbol-bar" class="flex flex-wrap gap-1"></div>
+      </div>
+
+      <!-- Syntax Error Banner -->
+      <div id="syntax-error-banner" class="hidden bg-coral border-b border-ink px-3 py-2 text-xs font-mono text-ink">
+        <div class="font-bold flex items-center justify-between">
+          <span>Syntax Error</span>
+          <span class="text-[10px] uppercase">Showing last valid graph</span>
+        </div>
+        <div id="syntax-error-msg" class="mt-0.5 text-[11px] break-words"></div>
+      </div>
+
+      <!-- Raw Mermaid Editor -->
+      <div class="flex-1 flex flex-col min-h-0">
+        <textarea id="mermaid-editor" spellcheck="false"
+          class="flex-1 w-full p-3 font-mono text-xs leading-relaxed bg-white text-ink resize-none outline-none select-text"
+          placeholder="flowchart TD&#10;  A([Start]) --> B{Condition?}"></textarea>
+      </div>
+    </section>
+
+    <!-- RIGHT MAIN AREA: Interactive Diagram Canvas -->
+    <main class="flex-1 relative dot-grid overflow-hidden flex flex-col">
+      <!-- Canvas Hint & Zoom Toolbar -->
+      <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 pointer-events-none">
+        <div class="bg-white border border-ink rounded-[3px] px-2.5 py-1 text-[11px] font-mono pointer-events-auto">
+          Click any box to style or branch · Drag canvas to pan
+        </div>
+      </div>
+
+      <div class="absolute top-3 right-3 z-10 flex items-center gap-1 bg-white border border-ink rounded-[3px] p-1">
+        <button id="btn-zoom-out" class="nb-btn w-7 h-7 flex items-center justify-center font-mono text-sm bg-white" title="Zoom Out">−</button>
+        <span id="zoom-level" class="text-[11px] font-mono w-11 text-center">100%</span>
+        <button id="btn-zoom-in" class="nb-btn w-7 h-7 flex items-center justify-center font-mono text-sm bg-white" title="Zoom In">+</button>
+        <button id="btn-zoom-fit" class="nb-btn px-2 h-7 text-[11px] font-mono bg-stoneSoft" title="Reset View">Fit</button>
+      </div>
+
+      <!-- Pan & Zoom Viewport -->
+      <div id="canvas-container" class="flex-1 w-full h-full overflow-hidden cursor-grab active:cursor-grabbing relative">
+        <div id="diagram-viewport" class="w-full h-full flex items-center justify-center origin-center">
+          <!-- Mermaid SVG renders here -->
+        </div>
+      </div>
+
+      <!-- VISUAL NODE INSPECTOR (Floating/Docked Right Panel when a node is selected) -->
+      <div id="node-inspector" class="hidden absolute top-14 right-3 w-72 max-h-[calc(100%-5rem)] overflow-y-auto bg-white border-ink nb-border-thick rounded-[3px] z-20 flex flex-col">
+        <div class="px-3 py-2 bg-stoneSoft border-b border-ink flex items-center justify-between">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-[10px] font-mono uppercase bg-white border border-ink px-1.5 py-0.5 rounded-[2px]">Node</span>
+            <span id="insp-node-id" class="font-mono text-xs font-bold truncate">A</span>
+          </div>
+          <button id="btn-close-inspector" class="nb-btn w-6 h-6 flex items-center justify-center text-xs bg-white">✕</button>
+        </div>
+
+        <div class="p-3 space-y-3.5 text-xs">
+          <!-- Color Swatches -->
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-neutral-600 mb-1.5">Box Fill Color</label>
+            <div id="color-swatches" class="grid grid-cols-4 gap-1.5 mb-2"></div>
+            <div class="flex items-center gap-2">
+              <input id="insp-custom-color" type="color" value="#FFFFFF" class="w-7 h-7 border border-ink rounded-[2px] cursor-pointer bg-white p-0.5" />
+              <span class="text-[11px] font-mono text-neutral-600">Custom Hex Fill</span>
+            </div>
+          </div>
+
+          <!-- Border Style -->
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-neutral-600 mb-1.5">Outline Style</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-border-solid" class="nb-btn py-1 text-[11px] font-medium bg-white">Solid Line</button>
+              <button id="btn-border-dashed" class="nb-btn py-1 text-[11px] font-medium bg-white">Dashed Line</button>
+            </div>
+          </div>
+
+          <!-- Edit Label & Shape -->
+          <div class="pt-2 border-t border-ink space-y-2">
+            <label class="block text-[10px] font-mono uppercase text-neutral-600">Edit Text / Formula</label>
+            <input id="insp-label-input" type="text" class="w-full px-2 py-1.5 border border-ink rounded-[2px] font-mono text-xs bg-canvas outline-none select-text" />
+            <div class="flex items-center gap-1.5">
+              <select id="insp-shape-select" class="flex-1 px-2 py-1.5 border border-ink rounded-[2px] text-xs bg-white outline-none">
+                <option value="rect">Rectangle [ ]</option>
+                <option value="diamond">Condition { }</option>
+                <option value="rounded">Rounded ( )</option>
+                <option value="stadium">Stadium ([ ])</option>
+                <option value="input">Input [/ /]</option>
+              </select>
+              <button id="btn-apply-node" class="nb-btn px-3 py-1.5 bg-sage font-semibold text-xs">Apply</button>
+            </div>
+          </div>
+
+          <!-- Quick Add Conditional Branch -->
+          <div class="pt-2 border-t border-ink space-y-2">
+            <div class="text-[10px] font-mono uppercase text-neutral-600 font-semibold">+ Add Conditional Branch</div>
+            <input id="branch-edge-label" type="text" placeholder="Condition (e.g. φ = 25° or Yes)" class="w-full px-2 py-1.5 border border-ink rounded-[2px] font-mono text-xs bg-canvas outline-none select-text" />
+            <input id="branch-node-label" type="text" placeholder="Result (e.g. b = 1.25 / Pd)" class="w-full px-2 py-1.5 border border-ink rounded-[2px] font-mono text-xs bg-canvas outline-none select-text" />
+            <div class="grid grid-cols-2 gap-1.5">
+              <select id="branch-node-shape" class="px-2 py-1 border border-ink rounded-[2px] text-[11px] bg-white outline-none">
+                <option value="rect">Formula [ ]</option>
+                <option value="diamond">Condition { }</option>
+                <option value="stadium">Terminal ([ ])</option>
+              </select>
+              <select id="branch-node-color" class="px-2 py-1 border border-ink rounded-[2px] text-[11px] bg-white outline-none">
+                <option value="#D1FAE5">Sage</option>
+                <option value="#DBEAFE">Sky</option>
+                <option value="#FEF3C7">Butter</option>
+                <option value="#FFEDD5">Peach</option>
+                <option value="#EDE9FE">Lavender</option>
+                <option value="#FCE7F3">Blush</option>
+                <option value="#FEE2E2">Coral</option>
+                <option value="#FFFFFF">Paper</option>
+              </select>
+            </div>
+            <button id="btn-add-branch" class="w-full nb-btn py-1.5 bg-sky font-semibold text-xs">+ Connect Branch</button>
+          </div>
+
+          <!-- Delete Node -->
+          <div class="pt-2 border-t border-ink">
+            <button id="btn-delete-node" class="w-full nb-btn py-1.5 bg-coral font-semibold text-xs">Delete Node</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE TRACE / SOLVE MODE BAR -->
+      <div id="trace-bar" class="hidden bg-white border-t border-ink p-3 z-20 shrink-0">
+        <div class="max-w-4xl mx-auto flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 bg-butter border border-ink rounded-[2px] font-mono text-[10px] font-bold uppercase shrink-0">Trace Mode</span>
+              <div id="trace-breadcrumbs" class="text-[11px] font-mono text-neutral-600 truncate"></div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btn-trace-back" class="nb-btn px-2.5 py-1 text-xs font-medium bg-white">← Back</button>
+              <button id="btn-trace-restart" class="nb-btn px-2.5 py-1 text-xs font-medium bg-stoneSoft">Restart</button>
+              <button id="btn-trace-close" class="nb-btn px-2 py-1 text-xs font-medium bg-white">✕</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-canvas border border-ink rounded-[3px] p-3">
+            <div class="min-w-0">
+              <div id="trace-step-type" class="text-[10px] font-mono uppercase text-neutral-500">Current Step</div>
+              <div id="trace-current-label" class="font-mono text-sm sm:text-base font-bold text-ink mt-0.5 break-words"></div>
+            </div>
+            <div id="trace-options" class="flex flex-wrap gap-2 shrink-0">
+              <!-- Option buttons or Copy Formula button injected here -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-ink text-white font-mono text-xs px-4 py-2 rounded-[3px] border border-ink z-50"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. CONSTANTS, SWATCHES & PRE-LOADED MATH TEMPLATES
+     *************************************************************************/
+    const STORAGE_KEY = 'logicgrid_diagrams_v1';
+
+    const PASTEL_SWATCHES = [
+      { name: 'Butter',   hex: '#FEF3C7' },
+      { name: 'Sage',     hex: '#D1FAE5' },
+      { name: 'Sky',      hex: '#DBEAFE' },
+      { name: 'Blush',    hex: '#FCE7F3' },
+      { name: 'Lavender', hex: '#EDE9FE' },
+      { name: 'Peach',    hex: '#FFEDD5' },
+      { name: 'Coral',    hex: '#FEE2E2' },
+      { name: 'Paper',    hex: '#FFFFFF' }
+    ];
+
+    const MATH_SYMBOLS = ['φ', 'θ', 'π', 'α', 'Δ', '√', '±', '≤', '≥', '≠', '°', '²', '³', '÷', '×'];
+
+    const TEMPLATES = [
+      {
+        id: 'tpl-spur-gear',
+        title: 'Spur Gear Formula Selector',
+        desc: 'Pressure angle φ (14.5° / 20°) & tooth system',
+        code: `flowchart TD
+    Start(["Gear Tooth Geometry: Given Pd"]) --> Sys{"Tooth System?"}
+    Sys -->|"Full-Depth"| Angle{"Pressure Angle φ?"}
+    Sys -->|"Stub Tooth"| Stub["20° Stub: a = 0.8 / Pd, b = 1.0 / Pd"]
+
+    Angle -->|"φ = 14.5°"| Ded14["Dedendum: b = 1.157 / Pd"]
+    Angle -->|"φ = 20°"| Ded20["Dedendum: b = 1.25 / Pd"]
+
+    Ded14 --> Clr14["Clearance: c = 0.157 / Pd"]
+    Ded20 --> Clr20["Clearance: c = 0.25 / Pd"]
+
+    Clr14 --> Add["Addendum: a = 1.0 / Pd"]
+    Clr20 --> Add
+    Add --> Depth["Whole Depth: ht = a + b"]
+
+    style Start fill:#EDE9FE,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Sys fill:#FEF3C7,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Angle fill:#FEF3C7,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Ded14 fill:#D1FAE5,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Clr14 fill:#D1FAE5,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Ded20 fill:#DBEAFE,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Clr20 fill:#DBEAFE,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Stub fill:#FFEDD5,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Add fill:#FFFFFF,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Depth fill:#FCE7F3,stroke:#262626,stroke-width:1.5px,color:#262626`
+      },
+      {
+        id: 'tpl-quadratic',
+        title: 'Quadratic Root Formula Map',
+        desc: 'Discriminant Δ = b² - 4ac root branching',
+        code: `flowchart TD
+    QStart(["Given: ax² + bx + c = 0"]) --> Disc["Compute Δ = b² - 4ac"]
+    Disc --> Check{"Sign of Δ?"}
+    Check -->|"Δ > 0"| TwoReal["Two Real Roots: x = (-b ± √Δ) / 2a"]
+    Check -->|"Δ = 0"| OneReal["One Repeated Root: x = -b / 2a"]
+    Check -->|"Δ < 0"| Complex["Complex Roots: x = (-b ± i√|Δ|) / 2a"]
+
+    style QStart fill:#EDE9FE,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Disc fill:#FFFFFF,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Check fill:#FEF3C7,stroke:#262626,stroke-width:1.5px,color:#262626
+    style TwoReal fill:#D1FAE5,stroke:#262626,stroke-width:1.5px,color:#262626
+    style OneReal fill:#DBEAFE,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Complex fill:#FCE7F3,stroke:#262626,stroke-width:1.5px,color:#262626`
+      },
+      {
+        id: 'tpl-hungry',
+        title: 'Daily Condition: Hungry?',
+        desc: 'Simple Yes/No conditional thought map',
+        code: `flowchart TD
+    S(["Check State"]) --> Q{"Feel Hungry?"}
+    Q -->|"Yes"| A["Eat Food"]
+    Q -->|"No"| B["Don't Eat"]
+
+    style S fill:#EDE9FE,stroke:#262626,stroke-width:1.5px,color:#262626
+    style Q fill:#FEF3C7,stroke:#262626,stroke-width:1.5px,color:#262626
+    style A fill:#D1FAE5,stroke:#262626,stroke-width:1.5px,color:#262626
+    style B fill:#FEE2E2,stroke:#262626,stroke-width:1.5px,color:#262626`
+      }
+    ];
+
+    /*************************************************************************
+     * 2. APPLICATION STATE
+     *************************************************************************/
+    const state = {
+      currentId: null,
+      title: TEMPLATES[0].title,
+      code: TEMPLATES[0].code,
+      savedDiagrams: [],
+      selectedNodeId: null,
+      renderCounter: 0,
+      pan: { x: 0, y: 0 },
+      zoom: 1,
+      isPanning: false,
+      panStart: { x: 0, y: 0 },
+      traceMode: false,
+      traceHistory: [],
+      graph: { nodes: {}, edges: [] }
+    };
+
+    // DOM References
+    const dom = {
+      titleInput: document.getElementById('diagram-title-input'),
+      saveBadge: document.getElementById('save-status-badge'),
+      editor: document.getElementById('mermaid-editor'),
+      viewport: document.getElementById('diagram-viewport'),
+      canvasContainer: document.getElementById('canvas-container'),
+      errorBanner: document.getElementById('syntax-error-banner'),
+      errorMsg: document.getElementById('syntax-error-msg'),
+      dirLabel: document.getElementById('dir-label'),
+      sidebar: document.getElementById('left-sidebar'),
+      editorPanel: document.getElementById('editor-panel'),
+      templateList: document.getElementById('template-list'),
+      savedList: document.getElementById('saved-list'),
+      savedCount: document.getElementById('saved-count'),
+      inspector: document.getElementById('node-inspector'),
+      inspNodeId: document.getElementById('insp-node-id'),
+      inspLabel: document.getElementById('insp-label-input'),
+      inspShape: document.getElementById('insp-shape-select'),
+      inspCustomColor: document.getElementById('insp-custom-color'),
+      colorSwatches: document.getElementById('color-swatches'),
+      traceBar: document.getElementById('trace-bar'),
+      traceBreadcrumbs: document.getElementById('trace-breadcrumbs'),
+      traceStepType: document.getElementById('trace-step-type'),
+      traceCurrentLabel: document.getElementById('trace-current-label'),
+      traceOptions: document.getElementById('trace-options'),
+      zoomLevel: document.getElementById('zoom-level'),
+      toast: document.getElementById('toast'),
+      exportDropdown: document.getElementById('export-dropdown')
+    };
+
+    /*************************************************************************
+     * 3. MERMAID INITIALIZATION & RENDERING
+     *************************************************************************/
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'loose',
+      theme: 'base',
+      flowchart: {
+        curve: 'basis',
+        htmlLabels: true,
+        padding: 16
+      },
+      themeVariables: {
+        fontFamily: '"Space Grotesk", sans-serif',
+        fontSize: '14px',
+        primaryColor: '#FFFFFF',
+        primaryTextColor: '#262626',
+        primaryBorderColor: '#262626',
+        lineColor: '#262626',
+        secondaryColor: '#F3EFE6',
+        tertiaryColor: '#FAF8F3',
+        edgeLabelBackground: '#FAF8F3'
+      }
+    });
+
+    let renderTimeout = null;
+    function scheduleRender(delay = 180) {
+      clearTimeout(renderTimeout);
+      renderTimeout = setTimeout(() => renderDiagram(), delay);
+    }
+
+    async function renderDiagram() {
+      const code = state.code.trim();
+      if (!code) {
+        dom.viewport.innerHTML = '<div class="font-mono text-xs text-neutral-500">Empty diagram. Add nodes or pick a template.</div>';
+        return;
+      }
+
+      // Sync direction label
+      const dirMatch = code.match(/^\s*(?:flowchart|graph)\s+(TD|TB|LR|RL|BT)/m);
+      dom.dirLabel.textContent = dirMatch ? (dirMatch[1] === 'TB' ? 'TD' : dirMatch[1]) : 'TD';
+
+      // Parse graph structure for Inspector & Trace Mode
+      state.graph = parseMermaidFlowchart(code);
+
+      try {
+        state.renderCounter++;
+        const renderId = `mermaid-svg-${state.renderCounter}`;
+        const { svg } = await mermaid.render(renderId, code);
+
+        dom.errorBanner.classList.add('hidden');
+        dom.viewport.innerHTML = svg;
+
+        // Clean SVG inline sizing & attach node click listeners
+        const svgEl = dom.viewport.querySelector('svg');
+        if (svgEl) {
+          svgEl.style.maxWidth = 'none';
+          attachNodeListeners(svgEl);
+          applyTransform();
+          if (state.traceMode) {
+            applyTraceHighlights();
+          } else if (state.selectedNodeId) {
+            highlightSelectedNode(state.selectedNodeId);
+          }
+        }
+      } catch (err) {
+        dom.errorBanner.classList.remove('hidden');
+        dom.errorMsg.textContent = err?.message || 'Invalid Mermaid flowchart syntax.';
+      }
+    }
+
+    function extractNodeIdFromSvgGroup(groupEl) {
+      const rawId = groupEl.getAttribute('id') || '';
+      // Mermaid v10 formats node IDs as "flowchart-NodeID-123"
+      const match = rawId.match(/^flowchart-(.+)-\d+$/);
+      if (match) return match[1];
+      return rawId.replace(/^flowchart-/, '');
+    }
+
+    function attachNodeListeners(svgEl) {
+      const nodeGroups = svgEl.querySelectorAll('.node');
+      nodeGroups.forEach(group => {
+        const nodeId = extractNodeIdFromSvgGroup(group);
+        group.dataset.mermaidId = nodeId;
+        group.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.traceMode) {
+            startTraceFrom(nodeId);
+          } else {
+            selectNode(nodeId);
+          }
+        });
+      });
+    }
+
+    function highlightSelectedNode(nodeId) {
+      dom.viewport.querySelectorAll('.node').forEach(g => {
+        g.classList.toggle('nb-selected', g.dataset.mermaidId === nodeId);
+      });
+    }
+
+    /*************************************************************************
+     * 4. MERMAID FLOWCHART PARSER (For Inspector & Trace Mode)
+     *************************************************************************/
+    function parseMermaidFlowchart(code) {
+      const nodes = {};
+      const edges = [];
+      const lines = code.split('\n');
+
+      // Helper to register node label & shape
+      function registerNode(id, shapeToken, rawLabel) {
+        if (!id) return;
+        const cleanLabel = rawLabel ? rawLabel.replace(/^["']|["']$/g, '').trim() : (nodes[id]?.label || id);
+        let shape = nodes[id]?.shape || 'rect';
+        if (shapeToken) {
+          if (shapeToken === '([' || shapeToken === '((') shape = 'stadium';
+          else if (shapeToken === '{') shape = 'diamond';
+          else if (shapeToken === '(') shape = 'rounded';
+          else if (shapeToken === '[/') shape = 'input';
+          else shape = 'rect';
+        }
+        nodes[id] = { id, label: cleanLabel, shape };
+      }
+
+      // Extract node definitions: ID([Label]), ID{Label}, ID[Label], ID(Label), ID[/Label/]
+      const nodeDefRegex = /\b([A-Za-z0-9_]+)\s*(\(\[|\(\(|\[\(|\{\{|\{\s*|\[\s*\/|\[\s*|\(\s*)([^\]\)\}]+?)(\]\)|\)\)|\)\]|}}|\/\]|\]|\)|\})/g;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('%%') || line.startsWith('style ') || line.startsWith('classDef ') || line.startsWith('flowchart ') || line.startsWith('graph ')) {
+          continue;
+        }
+
+        // Find all node definitions on this line
+        let m;
+        nodeDefRegex.lastIndex = 0;
+        while ((m = nodeDefRegex.exec(line)) !== null) {
+          registerNode(m[1], m[2].trim(), m[3]);
+        }
+
+        // Parse edges: A -->|Label| B  OR  A -- Label --> B  OR  A --> B
+        const edgeRegex = /\b([A-Za-z0-9_]+)(?:\s*(?:\(\[.*?\]\)|\{.*?\}|\[.*?\]|\(.*?\)))?\s*(?:-->|---|-\.->|==>)\s*(?:\|([^|]+)\|)?\s*([A-Za-z0-9_]+)/g;
+        let em;
+        while ((em = edgeRegex.exec(line)) !== null) {
+          const from = em[1];
+          const label = em[2] ? em[2].replace(/^["']|["']$/g, '').trim() : '';
+          const to = em[3];
+          if (!nodes[from]) registerNode(from, null, from);
+          if (!nodes[to]) registerNode(to, null, to);
+          edges.push({ from, to, label });
+        }
+      }
+
+      return { nodes, edges };
+    }
+
+    /*************************************************************************
+     * 5. VISUAL NODE INSPECTOR & CODE UPDATERS
+     *************************************************************************/
+    function selectNode(nodeId) {
+      state.selectedNodeId = nodeId;
+      highlightSelectedNode(nodeId);
+
+      const node = state.graph.nodes[nodeId] || { id: nodeId, label: nodeId, shape: 'rect' };
+      dom.inspNodeId.textContent = nodeId;
+      dom.inspLabel.value = node.label;
+      dom.inspShape.value = node.shape || 'rect';
+      dom.inspector.classList.remove('hidden');
+
+      // Sync custom color picker if style exists
+      const styleRegex = new RegExp(`^\\s*style\\s+${escapeRegExp(nodeId)}\\s+.*fill:(#[0-9a-fA-F]{3,6})`, 'm');
+      const m = state.code.match(styleRegex);
+      dom.inspCustomColor.value = m ? m[1] : '#FFFFFF';
+    }
+
+    function closeInspector() {
+      state.selectedNodeId = null;
+      dom.inspector.classList.add('hidden');
+      highlightSelectedNode(null);
+    }
+
+    function updateNodeStyle(nodeId, { fill, dashed }) {
+      const lines = state.code.split('\n');
+      const styleLineRegex = new RegExp(`^\\s*style\\s+${escapeRegExp(nodeId)}\\s+(.*)$`);
+      let foundIdx = lines.findIndex(l => styleLineRegex.test(l));
+
+      let currentFill = '#FFFFFF';
+      let currentDashed = false;
+
+      if (foundIdx !== -1) {
+        const existing = lines[foundIdx];
+        const fMatch = existing.match(/fill:(#[0-9a-fA-F]{3,6})/);
+        if (fMatch) currentFill = fMatch[1];
+        if (existing.includes('stroke-dasharray')) currentDashed = true;
+      }
+
+      const finalFill = fill !== undefined ? fill : currentFill;
+      const finalDashed = dashed !== undefined ? dashed : currentDashed;
+      const dashPart = finalDashed ? ',stroke-dasharray: 5 5' : '';
+      const newStyleLine = `    style ${nodeId} fill:${finalFill},stroke:#262626,stroke-width:1.5px,color:#262626${dashPart}`;
+
+      if (foundIdx !== -1) {
+        lines[foundIdx] = newStyleLine;
+      } else {
+        lines.push(newStyleLine);
+      }
+
+      setCode(lines.join('\n'));
+    }
+
+    function wrapShape(label, shape) {
+      const safe = `"${label.replace(/"/g, "'")}"`;
+      switch (shape) {
+        case 'diamond': return `{${safe}}`;
+        case 'rounded': return `(${safe})`;
+        case 'stadium': return `([${safe}])`;
+        case 'input':   return `[/${safe}/]`;
+        default:        return `[${safe}]`;
+      }
+    }
+
+    function applyNodeEdit() {
+      const nodeId = state.selectedNodeId;
+      if (!nodeId) return;
+      const newLabel = dom.inspLabel.value.trim() || nodeId;
+      const newShape = dom.inspShape.value;
+      const wrapped = `${nodeId}${wrapShape(newLabel, newShape)}`;
+
+      // Replace first occurrence of node definition
+      const defRegex = new RegExp(`\\b${escapeRegExp(nodeId)}\\s*(?:\\(\\[.*?\\]\\)|\\{.*?\\}|\\[/.*?/\\]|\\[.*?\\]|\\(.*?\\))`);
+      if (defRegex.test(state.code)) {
+        setCode(state.code.replace(defRegex, wrapped));
+      } else {
+        setCode(state.code + `\n    ${wrapped}`);
+      }
+      showToast(`Updated ${nodeId}`);
+    }
+
+    function addConditionalBranch() {
+      const parentId = state.selectedNodeId;
+      if (!parentId) return;
+
+      const edgeLabel = document.getElementById('branch-edge-label').value.trim();
+      const nodeLabel = document.getElementById('branch-node-label').value.trim() || 'New Formula';
+      const nodeShape = document.getElementById('branch-node-shape').value;
+      const nodeColor = document.getElementById('branch-node-color').value;
+
+      // Generate unique Node ID
+      let idx = Object.keys(state.graph.nodes).length + 1;
+      let newId = `N${idx}`;
+      while (state.graph.nodes[newId]) {
+        idx++;
+        newId = `N${idx}`;
+      }
+
+      const edgePart = edgeLabel ? `-->|"${edgeLabel.replace(/"/g, "'")}"|` : '-->';
+      const branchLine = `    ${parentId} ${edgePart} ${newId}${wrapShape(nodeLabel, nodeShape)}`;
+      const styleLine = `    style ${newId} fill:${nodeColor},stroke:#262626,stroke-width:1.5px,color:#262626`;
+
+      setCode(`${state.code.trimEnd()}\n${branchLine}\n${styleLine}`);
+
+      // Clear inputs & select newly created node
+      document.getElementById('branch-edge-label').value = '';
+      document.getElementById('branch-node-label').value = '';
+      showToast(`Added branch to ${newId}`);
+      setTimeout(() => selectNode(newId), 260);
+    }
+
+    function deleteSelectedNode() {
+      const nodeId = state.selectedNodeId;
+      if (!nodeId) return;
+      const idRegex = new RegExp(`\\b${escapeRegExp(nodeId)}\\b`);
+      const filtered = state.code.split('\n').filter(line => !idRegex.test(line));
+      closeInspector();
+      setCode(filtered.join('\n'));
+      showToast(`Deleted node ${nodeId}`);
+    }
+
+    /*************************************************************************
+     * 6. INTERACTIVE TRACE / SOLVE MODE
+     *************************************************************************/
+    function toggleTraceMode() {
+      state.traceMode = !state.traceMode;
+      const btn = document.getElementById('btn-trace-mode');
+
+      if (state.traceMode) {
+        closeInspector();
+        btn.classList.remove('bg-butter');
+        btn.classList.add('bg-ink', 'text-white');
+        dom.traceBar.classList.remove('hidden');
+
+        // Find root node (node with no incoming edges, or first node)
+        const incoming = new Set(state.graph.edges.map(e => e.to));
+        const allIds = Object.keys(state.graph.nodes);
+        const rootId = allIds.find(id => !incoming.has(id)) || allIds[0];
+
+        if (rootId) {
+          startTraceFrom(rootId);
+        } else {
+          dom.traceCurrentLabel.textContent = 'No nodes found to trace.';
+          dom.traceOptions.innerHTML = '';
+        }
+      } else {
+        btn.classList.add('bg-butter');
+        btn.classList.remove('bg-ink', 'text-white');
+        dom.traceBar.classList.add('hidden');
+        state.traceHistory = [];
+        clearTraceHighlights();
+      }
+    }
+
+    function startTraceFrom(nodeId) {
+      state.traceHistory = [nodeId];
+      renderTraceStep();
+    }
+
+    function renderTraceStep() {
+      if (!state.traceHistory.length) return;
+      const currentId = state.traceHistory[state.traceHistory.length - 1];
+      const node = state.graph.nodes[currentId] || { id: currentId, label: currentId };
+      const outgoing = state.graph.edges.filter(e => e.from === currentId);
+
+      // Breadcrumbs
+      dom.traceBreadcrumbs.textContent = state.traceHistory
+        .map(id => (state.graph.nodes[id]?.label || id).slice(0, 22))
+        .join(' → ');
+
+      dom.traceCurrentLabel.textContent = node.label;
+      dom.traceOptions.innerHTML = '';
+
+      if (outgoing.length > 0) {
+        dom.traceStepType.textContent = outgoing.length > 1 ? 'Select Condition Branch' : 'Next Step';
+        outgoing.forEach(edge => {
+          const targetLabel = state.graph.nodes[edge.to]?.label || edge.to;
+          const btn = document.createElement('button');
+          btn.className = 'nb-btn px-3 py-1.5 bg-butter font-mono text-xs font-semibold';
+          btn.textContent = edge.label ? edge.label : `→ ${targetLabel.slice(0, 24)}`;
+          btn.addEventListener('click', () => {
+            state.traceHistory.push(edge.to);
+            renderTraceStep();
+          });
+          dom.traceOptions.appendChild(btn);
+        });
+      } else {
+        dom.traceStepType.textContent = 'Resolved Formula / Result';
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'nb-btn px-3 py-1.5 bg-sage font-mono text-xs font-semibold';
+        copyBtn.textContent = 'Copy Formula';
+        copyBtn.addEventListener('click', () => {
+          copyToClipboard(node.label);
+          showToast('Formula copied!');
+        });
+        dom.traceOptions.appendChild(copyBtn);
+      }
+
+      applyTraceHighlights();
+    }
+
+    function applyTraceHighlights() {
+      const currentId = state.traceHistory[state.traceHistory.length - 1];
+      const visitedSet = new Set(state.traceHistory);
+      dom.viewport.querySelectorAll('.node').forEach(g => {
+        const id = g.dataset.mermaidId;
+        g.classList.remove('trace-active', 'trace-visited', 'trace-dimmed');
+        if (id === currentId) g.classList.add('trace-active');
+        else if (visitedSet.has(id)) g.classList.add('trace-visited');
+        else g.classList.add('trace-dimmed');
+      });
+    }
+
+    function clearTraceHighlights() {
+      dom.viewport.querySelectorAll('.node').forEach(g => {
+        g.classList.remove('trace-active', 'trace-visited', 'trace-dimmed');
+      });
+    }
+
+    /*************************************************************************
+     * 7. PAN & ZOOM CONTROLS
+     *************************************************************************/
+    function applyTransform() {
+      const svgEl = dom.viewport.querySelector('svg');
+      if (svgEl) {
+        svgEl.style.transform = `translate(${state.pan.x}px, ${state.pan.y}px) scale(${state.zoom})`;
+        svgEl.style.transformOrigin = 'center center';
+      }
+      dom.zoomLevel.textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    dom.canvasContainer.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.node')) return;
+      state.isPanning = true;
+      state.panStart = { x: e.clientX - state.pan.x, y: e.clientY - state.pan.y };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!state.isPanning) return;
+      state.pan.x = e.clientX - state.panStart.x;
+      state.pan.y = e.clientY - state.panStart.y;
+      applyTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      state.isPanning = false;
+    });
+
+    dom.canvasContainer.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      state.zoom = Math.min(2.5, Math.max(0.35, state.zoom + delta));
+      applyTransform();
+    }, { passive: false });
+
+    dom.canvasContainer.addEventListener('click', (e) => {
+      if (!e.target.closest('.node') && !state.traceMode) {
+        closeInspector();
+      }
+    });
+
+    /*************************************************************************
+     * 8. PERSISTENCE (localStorage) & EXPORT (SVG, PNG, MMD)
+     *************************************************************************/
+    function loadSavedDiagrams() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        state.savedDiagrams = raw ? JSON.parse(raw) : [];
+      } catch {
+        state.savedDiagrams = [];
+      }
+      renderSavedList();
+    }
+
+    function saveCurrentDiagram(silent = false) {
+      const now = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      const nodeCount = Object.keys(state.graph.nodes).length;
+      const title = dom.titleInput.value.trim() || 'Untitled Diagram';
+      state.title = title;
+
+      if (!state.currentId) {
+        state.currentId = 'diag-' + Date.now();
+      }
+
+      const existingIdx = state.savedDiagrams.findIndex(d => d.id === state.currentId);
+      const record = { id: state.currentId, title, code: state.code, date: now, nodes: nodeCount };
+
+      if (existingIdx !== -1) {
+        state.savedDiagrams[existingIdx] = record;
+      } else {
+        state.savedDiagrams.unshift(record);
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedDiagrams));
+      renderSavedList();
+      dom.saveBadge.textContent = 'Saved';
+      dom.saveBadge.classList.remove('bg-butter');
+      dom.saveBadge.classList.add('bg-sage');
+      if (!silent) showToast('Diagram saved to browser');
+    }
+
+    function renderSavedList() {
+      dom.savedCount.textContent = state.savedDiagrams.length;
+      dom.savedList.innerHTML = '';
+
+      if (state.savedDiagrams.length === 0) {
+        dom.savedList.innerHTML = '<div class="text-[11px] font-mono text-neutral-500 p-2 border border-dashed border-ink rounded-[2px]">No saved diagrams yet. Click Save to store your map.</div>';
+        return;
+      }
+
+      state.savedDiagrams.forEach(item => {
+        const card = document.createElement('div');
+        const isActive = item.id === state.currentId;
+        card.className = `p-2 border border-ink rounded-[3px] cursor-pointer ${isActive ? 'bg-butter' : 'bg-white hover:bg-canvas'}`;
+        card.innerHTML = `
+          <div class="font-semibold text-xs truncate">${escapeHtml(item.title)}</div>
+          <div class="flex items-center justify-between mt-1">
+            <span class="text-[10px] font-mono text-neutral-600">${item.nodes || 0} nodes · ${item.date}</span>
+            <div class="flex gap-1">
+              <button data-action="dup" class="px-1.5 py-0.5 text-[10px] font-mono border border-ink bg-white hover:bg-stoneSoft rounded-[2px]" title="Duplicate">Dup</button>
+              <button data-action="del" class="px-1.5 py-0.5 text-[10px] font-mono border border-ink bg-coral rounded-[2px]" title="Delete">✕</button>
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', (e) => {
+          const action = e.target.dataset?.action;
+          if (action === 'del') {
+            e.stopPropagation();
+            state.savedDiagrams = state.savedDiagrams.filter(d => d.id !== item.id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedDiagrams));
+            if (state.currentId === item.id) state.currentId = null;
+            renderSavedList();
+            showToast('Deleted diagram');
+            return;
+          }
+          if (action === 'dup') {
+            e.stopPropagation();
+            const copy = { ...item, id: 'diag-' + Date.now(), title: item.title + ' (Copy)' };
+            state.savedDiagrams.unshift(copy);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedDiagrams));
+            renderSavedList();
+            showToast('Duplicated diagram');
+            return;
+          }
+          loadDiagram(item.id, item.title, item.code);
+        });
+        dom.savedList.appendChild(card);
+      });
+    }
+
+    function loadDiagram(id, title, code) {
+      state.currentId = id;
+      state.title = title;
+      dom.titleInput.value = title;
+      closeInspector();
+      if (state.traceMode) toggleTraceMode();
+      setCode(code, false);
+      state.pan = { x: 0, y: 0 };
+      state.zoom = 1;
+      renderSavedList();
+    }
+
+    function exportSvg() {
+      const svgEl = dom.viewport.querySelector('svg');
+      if (!svgEl) return;
+      const clone = svgEl.cloneNode(true);
+      clone.style.transform = '';
+      const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
+      triggerDownload(blob, `${slugify(state.title)}.svg`);
+      showToast('Exported SVG');
+    }
+
+    function exportPng() {
+      const svgEl = dom.viewport.querySelector('svg');
+      if (!svgEl) return;
+      const clone = svgEl.cloneNode(true);
+      clone.style.transform = '';
+      const bbox = svgEl.getBoundingClientRect();
+      const width = Math.max(600, Math.ceil(bbox.width / state.zoom)) + 48;
+      const height = Math.max(400, Math.ceil(bbox.height / state.zoom)) + 48;
+      clone.setAttribute('width', width);
+      clone.setAttribute('height', height);
+
+      const svgData = new XMLSerializer().serializeToString(clone);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = width * 2;
+        canvas.height = height * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(2, 2);
+        ctx.fillStyle = '#FAF8F3';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 24, 24);
+        canvas.toBlob(blob => {
+          triggerDownload(blob, `${slugify(state.title)}.png`);
+          showToast('Exported 2x PNG');
+        });
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgData);
+    }
+
+    function exportMmd() {
+      const blob = new Blob([state.code], { type: 'text/plain;charset=utf-8' });
+      triggerDownload(blob, `${slugify(state.title)}.mmd`);
+      showToast('Exported .mmd file');
+    }
+
+    /*************************************************************************
+     * 9. UTILITIES & UI EVENT BINDINGS
+     *************************************************************************/
+    function setCode(newCode, markUnsaved = true) {
+      state.code = newCode;
+      dom.editor.value = newCode;
+      if (markUnsaved) {
+        dom.saveBadge.textContent = 'Unsaved';
+        dom.saveBadge.classList.remove('bg-sage');
+        dom.saveBadge.classList.add('bg-butter');
+      }
+      scheduleRender(120);
+    }
+
+    function insertAtCursor(text) {
+      const el = dom.editor;
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const updated = el.value.substring(0, start) + text + el.value.substring(end);
+      setCode(updated);
+      el.focus();
+      el.selectionStart = el.selectionEnd = start + text.length;
+    }
+
+    function copyToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      dom.toast.textContent = msg;
+      dom.toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => dom.toast.classList.add('hidden'), 2200);
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function slugify(str) {
+      return (str || 'diagram').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    }
+
+    function initUI() {
+      // Populate Templates
+      TEMPLATES.forEach(tpl => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left p-2 bg-white border border-ink rounded-[3px] hover:bg-canvas';
+        btn.innerHTML = `<div class="font-semibold text-xs">${tpl.title}</div><div class="text-[10px] font-mono text-neutral-600 mt-0.5">${tpl.desc}</div>`;
+        btn.addEventListener('click', () => loadDiagram(null, tpl.title, tpl.code));
+        dom.templateList.appendChild(btn);
+      });
+
+      // Populate Math Symbols
+      const symBar = document.getElementById('math-symbol-bar');
+      MATH_SYMBOLS.forEach(sym => {
+        const b = document.createElement('button');
+        b.className = 'nb-btn w-7 h-7 font-mono text-xs bg-canvas hover:bg-butter flex items-center justify-center';
+        b.textContent = sym;
+        b.addEventListener('click', () => insertAtCursor(sym));
+        symBar.appendChild(b);
+      });
+
+      // Populate Pastel Swatches in Inspector
+      PASTEL_SWATCHES.forEach(sw => {
+        const b = document.createElement('button');
+        b.className = 'h-7 border border-ink rounded-[2px] text-[10px] font-mono hover:opacity-85';
+        b.style.backgroundColor = sw.hex;
+        b.title = sw.name;
+        b.textContent = sw.name.slice(0, 3);
+        b.addEventListener('click', () => {
+          if (!state.selectedNodeId) return;
+          dom.inspCustomColor.value = sw.hex;
+          updateNodeStyle(state.selectedNodeId, { fill: sw.hex });
+        });
+        dom.colorSwatches.appendChild(b);
+      });
+
+      // Quick Insert Snippets
+      document.querySelectorAll('[data-snippet]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.snippet;
+          const uid = Math.floor(Math.random() * 900 + 100);
+          let snippet = '';
+          if (type === 'ifelse') {
+            snippet = `\n    C${uid}{"Condition?"} -->|"Yes"| Y${uid}["Formula A"]\n    C${uid} -->|"No"| N${uid}["Formula B"]\n    style C${uid} fill:#FEF3C7,stroke:#262626,stroke-width:1.5px,color:#262626`;
+          } else if (type === 'formula') {
+            snippet = `\n    F${uid}["Result: y = mx + b"]\n    style F${uid} fill:#D1FAE5,stroke:#262626,stroke-width:1.5px,color:#262626`;
+          } else if (type === 'multi') {
+            snippet = `\n    M${uid}{"Case?"} -->|"Case 1"| M1_${uid}["Eq 1"]\n    M${uid} -->|"Case 2"| M2_${uid}["Eq 2"]\n    M${uid} -->|"Case 3"| M3_${uid}["Eq 3"]\n    style M${uid} fill:#FEF3C7,stroke:#262626,stroke-width:1.5px,color:#262626`;
+          }
+          setCode(state.code.trimEnd() + snippet);
+        });
+      });
+
+      // Header & Panel Controls
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => dom.sidebar.classList.toggle('hidden'));
+      document.getElementById('btn-toggle-editor').addEventListener('click', () => dom.editorPanel.classList.toggle('hidden'));
+      document.getElementById('btn-new-blank').addEventListener('click', () => {
+        loadDiagram(null, 'New Math Map', `flowchart TD\n    Start(["Start"]) --> Q{"Condition?"}\n    Q -->|"Yes"| A["Formula 1"]\n    Q -->|"No"| B["Formula 2"]\n    style Start fill:#EDE9FE,stroke:#262626,stroke-width:1.5px,color:#262626\n    style Q fill:#FEF3C7,stroke:#262626,stroke-width:1.5px,color:#262626`);
+      });
+
+      document.getElementById('btn-toggle-dir').addEventListener('click', () => {
+        const isLR = /^\s*(?:flowchart|graph)\s+LR/m.test(state.code);
+        const nextDir = isLR ? 'TD' : 'LR';
+        const updated = state.code.replace(/^(\s*(?:flowchart|graph)\s+)(TD|TB|LR|RL|BT)/m, `$1${nextDir}`);
+        setCode(updated);
+      });
+
+      document.getElementById('btn-save').addEventListener('click', () => saveCurrentDiagram(false));
+      document.getElementById('btn-trace-mode').addEventListener('click', toggleTraceMode);
+      document.getElementById('btn-trace-close').addEventListener('click', toggleTraceMode);
+      document.getElementById('btn-trace-back').addEventListener('click', () => {
+        if (state.traceHistory.length > 1) {
+          state.traceHistory.pop();
+          renderTraceStep();
+        }
+      });
+      document.getElementById('btn-trace-restart').addEventListener('click', () => {
+        if (state.traceHistory.length > 0) startTraceFrom(state.traceHistory[0]);
+      });
+
+      // Inspector Controls
+      document.getElementById('btn-close-inspector').addEventListener('click', closeInspector);
+      dom.inspCustomColor.addEventListener('input', (e) => {
+        if (state.selectedNodeId) updateNodeStyle(state.selectedNodeId, { fill: e.target.value });
+      });
+      document.getElementById('btn-border-solid').addEventListener('click', () => {
+        if (state.selectedNodeId) updateNodeStyle(state.selectedNodeId, { dashed: false });
+      });
+      document.getElementById('btn-border-dashed').addEventListener('click', () => {
+        if (state.selectedNodeId) updateNodeStyle(state.selectedNodeId, { dashed: true });
+      });
+      document.getElementById('btn-apply-node').addEventListener('click', applyNodeEdit);
+      document.getElementById('btn-add-branch').addEventListener('click', addConditionalBranch);
+      document.getElementById('btn-delete-node').addEventListener('click', deleteSelectedNode);
+
+      // Zoom Controls
+      document.getElementById('btn-zoom-in').addEventListener('click', () => { state.zoom = Math.min(2.5, state.zoom + 0.15); applyTransform(); });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => { state.zoom = Math.max(0.35, state.zoom - 0.15); applyTransform(); });
+      document.getElementById('btn-zoom-fit').addEventListener('click', () => { state.pan = { x: 0, y: 0 }; state.zoom = 1; applyTransform(); });
+
+      // Export Menu
+      document.getElementById('btn-export-menu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        dom.exportDropdown.classList.toggle('hidden');
+      });
+      window.addEventListener('click', () => dom.exportDropdown.classList.add('hidden'));
+      document.getElementById('exp-svg').addEventListener('click', exportSvg);
+      document.getElementById('exp-png').addEventListener('click', exportPng);
+      document.getElementById('exp-mmd').addEventListener('click', exportMmd);
+      document.getElementById('exp-copy').addEventListener('click', () => {
+        copyToClipboard(state.code);
+        showToast('Mermaid code copied');
+      });
+      document.getElementById('imp-mmd-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => loadDiagram(null, file.name.replace(/\.[^.]+$/, ''), reader.result);
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Editor & Title Sync
+      dom.editor.addEventListener('input', (e) => setCode(e.target.value, true));
+      dom.titleInput.addEventListener('input', (e) => {
+        state.title = e.target.value;
+        dom.saveBadge.textContent = 'Unsaved';
+        dom.saveBadge.classList.remove('bg-sage');
+        dom.saveBadge.classList.add('bg-butter');
+      });
+
+      // Initial Load
+      loadSavedDiagrams();
+      dom.editor.value = state.code;
+      renderDiagram();
+    }
+
+    window.addEventListener('DOMContentLoaded', initUI);
+  </script>
+</body>
+</html>

@@ -3,12 +3,13 @@
   const M = window.MermaidApp.Math;
   const G = window.MermaidApp.Geometry;
   const S = window.MermaidApp.Solver;
+  const D = window.MermaidApp.Diagnostics;
   const X = window.MermaidApp.Export;
 
   const state = {
     currentId: null,
     title: C.SIMPLE_EXAMPLE.title,
-    variables: {},       // { varName: { label, unit } }
+    variables: {},
     nodes: [],
     edges: [],
     savedDiagrams: [],
@@ -20,11 +21,12 @@
     snapToGrid: true,
     traceActive: false,
     traceHistory: [],
-    solveVars: {},       // { varName: number | string | null (missing) }
-    solvedNodes: {},     // { nodeId: { target, value, unit, subst, expr } }
-    solveLog: [],        // Array of worked step strings
+    solveVars: {},
+    solvedNodes: {},
+    solveLog: [],
     history: [],
     historyIndex: -1,
+    diagAnalysis: { issues: [], nodeSeverity: {}, edgeSeverity: {}, errorCount: 0, warnCount: 0 },
     idCounter: 100
   };
 
@@ -144,6 +146,7 @@
   }
 
   function renderAll() {
+    refreshDiagnostics();
     renderNodes();
     renderEdges();
     if (state.traceActive) applyTraceHighlights();
@@ -180,6 +183,11 @@
       else if (node.type === 'formula') badgeHtml = '<div class="node-tag tag-right">f(x)</div>';
       else if (node.type === 'note') badgeHtml = '<div class="node-tag">NOTE</div>';
 
+      const diagSev = state.diagAnalysis?.nodeSeverity?.[node.id];
+      const diagBadgeHtml = diagSev
+        ? `<div class="node-diag-badge ${diagSev === 'error' ? 'err' : 'warn'}" title="${diagSev === 'error' ? 'Error — open Diagnostics' : 'Warning — open Diagnostics'}">${diagSev === 'error' ? '!' : '?'}</div>`
+        : '';
+
       const resultPillHtml = solved
         ? `<div class="node-result-pill">${M.escapeHtml(solved.target)} = ${M.escapeHtml(S.formatNumber(solved.value))}${solved.unit ? ' ' + M.escapeHtml(solved.unit) : ''}</div>`
         : '';
@@ -191,6 +199,7 @@
       el.innerHTML = `
         <div class="node-outline">
           ${G.buildShapeSvg(node.type, node.w, node.h, vis.fill, !!node.dashed, vis.stroke)}
+          ${diagBadgeHtml}
           ${badgeHtml}
           <div class="node-content ${padClass}" style="font-size:${node.fontSize || 13}px;color:${vis.text};">
             ${isEditing
@@ -575,7 +584,6 @@
       }
     });
 
-    // Cycle-safe longest-path layering
     const incoming = new Set(state.edges.map((e) => e.to));
     const roots = state.nodes.filter((n) => !incoming.has(n.id));
     const levelMap = {};
@@ -599,7 +607,6 @@
     state.nodes.forEach((n) => { (byLevel[levelMap[n.id]] = byLevel[levelMap[n.id]] || []).push(n); });
     const levels = Object.keys(byLevel).map(Number).sort((a, b) => a - b);
 
-    // Order each layer by average parent X to minimize line crossings
     const xCenter = {};
     let curY = 40;
     levels.forEach((lv) => {
@@ -673,7 +680,7 @@
   function finishInlineEdit() { if (!state.editingNodeId) return; state.editingNodeId = null; pushHistory(); renderNodes(); }
   function selectItem(kind, id, openInspectorNow = true) {
     state.selected = kind && id ? { kind, id } : null;
-    renderNodes(); renderEdges();
+    renderAll();
     if (openInspectorNow || !state.selected) syncInspector();
     else dom.btnMobileEdit.classList.toggle('hidden', !state.selected);
   }
@@ -691,11 +698,11 @@
         <input type="text" class="field" style="padding:4px 5px;font-size:11px;" value="${M.escapeHtml(inp.unit || '')}" placeholder="Unit" data-f="unit" />
         <button type="button" class="btn btn-sm btn-icon btn-danger" style="height:24px;width:24px;" data-del="${idx}">✕</button>`;
       row.querySelectorAll('input').forEach((el) => {
-        el.addEventListener('input', () => { inp[el.dataset.f] = el.value; markUnsaved(true); });
+        el.addEventListener('input', () => { inp[el.dataset.f] = el.value; markUnsaved(true); refreshDiagnostics(); renderNodes(); });
         el.addEventListener('change', pushHistory);
       });
       row.querySelector('[data-del]').addEventListener('click', () => {
-        inputs.splice(idx, 1); pushHistory(); renderLogicInputsEditor(node);
+        inputs.splice(idx, 1); pushHistory(); renderLogicInputsEditor(node); renderAll();
       });
       listEl.appendChild(row);
     });
@@ -876,7 +883,6 @@
   }
 
   function pickMatchingEdge(outgoing, gatePassed) {
-    // 1. Explicit condition expressions take priority
     const condMatches = [];
     let elseEdge = null;
     for (const e of outgoing) {
@@ -888,7 +894,6 @@
     if (condMatches.length >= 1) return condMatches[0];
     if (elseEdge && outgoing.some((e) => e.condition && e !== elseEdge)) return elseEdge;
 
-    // 2. Semantic yes/no/fallback matching for gates & formulas
     if (gatePassed === true) {
       const yesE = outgoing.find((e) => e.kind === 'yes' || /^(yes|true|have|known|ok)/i.test(e.label || ''));
       if (yesE) return yesE;
@@ -990,7 +995,6 @@
     let canAutoStep = false;
     let stepTitle = 'Step';
 
-    // 1. INPUT / ASK NODE (parallelogram with logic.inputs)
     if (node.type === 'parallelogram' && node.logic?.inputs?.length) {
       stepTitle = 'Enter Known Values (or mark Missing)';
       dom.traceDetailBox.classList.remove('hidden');
@@ -1103,11 +1107,9 @@
       dom.traceOptions.appendChild(submitBtn);
       dom.traceDetailBox.appendChild(form);
 
-      // Focus first text input for quick keyboard entry
       const firstInput = form.querySelector('input');
       if (firstInput) setTimeout(() => firstInput.focus(), 30);
 
-    // 2. AND / OR LOGIC GATES
     } else if (node.type === 'gate_and' || node.type === 'gate_or') {
       const isAnd = node.type === 'gate_and';
       const vars = isAnd ? (node.logic?.requires || []) : (node.logic?.anyOf || node.logic?.requires || []);
@@ -1137,7 +1139,6 @@
       recommendedEdge = pickMatchingEdge(outgoing, passed);
       canAutoStep = Boolean(recommendedEdge && passed !== null);
 
-    // 3. FORMULA / COMPUTE NODE
     } else if (node.type === 'formula' && node.logic?.expr) {
       stepTitle = 'Formula Calculation';
       const target = node.logic.target || 'result';
@@ -1169,18 +1170,19 @@
           <div>Formula: ${M.formatRichText(`${target} = ${expr}`, true)}</div>
           <div class="solver-calc-missing">Cannot compute — ${M.escapeHtml(res.error)}</div>`;
         logStep(`Skipped ${target} = ${expr} (${res.error})`);
+        if (!res.missing || !res.missing.length) {
+          D.recordRuntime('error', 'Solver', `Formula "${target} = ${expr}" failed: ${res.error}`, { nodeId: node.id });
+        }
         recommendedEdge = pickMatchingEdge(outgoing, false);
         canAutoStep = Boolean(recommendedEdge);
       }
       dom.traceDetailBox.appendChild(box);
 
-    // 4. DECISION DIAMOND
     } else if (node.type === 'diamond') {
       stepTitle = 'Decision Branch';
       recommendedEdge = pickMatchingEdge(outgoing, null);
       canAutoStep = Boolean(recommendedEdge && outgoing.some((e) => e.condition));
 
-    // 5. NOTE / CONCEPT / STANDARD NODES
     } else {
       stepTitle = node.type === 'note' ? 'Concept / Thought Process' : (outgoing.length ? 'Current Step' : 'Final Result');
       recommendedEdge = pickMatchingEdge(outgoing, null);
@@ -1189,7 +1191,6 @@
 
     dom.traceStepType.textContent = stepTitle;
 
-    // Render outgoing branch buttons (unless parallelogram form already rendered Submit button and only 1 edge)
     const isInputForm = node.type === 'parallelogram' && node.logic?.inputs?.length > 0;
     if (!isInputForm) {
       if (outgoing.length) {
@@ -1226,7 +1227,6 @@
     renderVarsStrip();
     applyTraceHighlights();
 
-    // Safe auto-step (never loops back into an already-visited node automatically)
     if (dom.traceAutoStep.checked && canAutoStep && recommendedEdge && !state.traceHistory.includes(recommendedEdge.to)) {
       autoStepTimer = setTimeout(() => {
         if (state.traceActive) advanceTrace(recommendedEdge.to);
@@ -1242,6 +1242,147 @@
       el.classList.remove('trace-active', 'trace-dimmed');
       if (id === currId) el.classList.add('trace-active');
       else if (!visited.has(id)) el.classList.add('trace-dimmed');
+    });
+  }
+
+  /* =========================================================================
+   * DIAGNOSTICS, ERROR CATCHING & INTERACTIVE SAMPLES
+   * ========================================================================= */
+  function refreshDiagnostics() {
+    if (!D) return;
+    state.diagAnalysis = D.analyzeDiagram(state);
+    renderDiagnosticsUi();
+  }
+
+  function setDiagTab(which) {
+    const showRuntime = which === 'runtime';
+    $('diag-tab-checks').classList.toggle('active', !showRuntime);
+    $('diag-tab-runtime').classList.toggle('active', showRuntime);
+    dom.diagChecksList.classList.toggle('hidden', showRuntime);
+    dom.diagRuntimeList.classList.toggle('hidden', !showRuntime);
+  }
+
+  function renderDiagnosticsUi() {
+    if (!dom.btnDiag || !D) return;
+    const a = state.diagAnalysis;
+    const rt = D.getRuntimeLog();
+    const totalErrors = a.errorCount + rt.filter((r) => r.level === 'error').length;
+    const totalWarns = a.warnCount + rt.filter((r) => r.level === 'warn').length;
+
+    dom.btnDiag.classList.remove('has-err', 'has-warn', 'all-ok');
+    if (totalErrors > 0) {
+      dom.btnDiag.classList.add('has-err');
+      dom.btnDiag.textContent = `✕ ${totalErrors}`;
+    } else if (totalWarns > 0) {
+      dom.btnDiag.classList.add('has-warn');
+      dom.btnDiag.textContent = `⚠ ${totalWarns}`;
+    } else {
+      dom.btnDiag.classList.add('all-ok');
+      dom.btnDiag.textContent = '✓';
+    }
+
+    dom.diagChecksCount.textContent = a.issues.length;
+    dom.diagRuntimeCount.textContent = rt.length;
+
+    dom.diagChecksList.innerHTML = '';
+    if (!a.issues.length) {
+      dom.diagChecksList.innerHTML = '<div class="diag-empty">✓ No diagram or formula errors found.</div>';
+    } else {
+      a.issues.forEach((iss) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `diag-item ${iss.severity === 'error' ? 'err' : 'warn'}`;
+        item.innerHTML = `
+          <div class="diag-item-title">
+            <span>${M.escapeHtml(iss.title)}</span>
+            <span style="font-family:var(--font-mono);font-size:9px;text-transform:uppercase;">${iss.severity}</span>
+          </div>
+          <div class="diag-item-msg">${M.escapeHtml(iss.message)}</div>`;
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (iss.nodeId) {
+            const node = state.nodes.find((n) => n.id === iss.nodeId);
+            selectItem('node', iss.nodeId, true);
+            if (node) ensureNodeVisible(node);
+            if (iss.openLogic) {
+              $('node-logic-drawer').classList.remove('hidden');
+              $('node-logic-chev').textContent = '▾';
+            }
+          } else if (iss.edgeId) {
+            selectItem('edge', iss.edgeId, true);
+            if (iss.openLogic) {
+              $('edge-logic-drawer').classList.remove('hidden');
+              $('edge-logic-chev').textContent = '▾';
+            }
+          }
+          if (isMobile()) dom.diagPanel.classList.add('hidden');
+        });
+        dom.diagChecksList.appendChild(item);
+      });
+    }
+
+    dom.diagRuntimeList.innerHTML = '';
+    if (!rt.length) {
+      dom.diagRuntimeList.innerHTML = '<div class="diag-empty">No runtime or calculation errors captured.</div>';
+    } else {
+      rt.forEach((entry) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `diag-item ${entry.level === 'error' ? 'err' : 'warn'}`;
+        item.innerHTML = `
+          <div class="diag-item-title">
+            <span>[${M.escapeHtml(entry.source)}]</span>
+            <span style="font-family:var(--font-mono);font-size:9px;color:var(--ink-muted);">${M.escapeHtml(entry.time)}</span>
+          </div>
+          <div class="diag-item-msg">${M.escapeHtml(entry.message)}</div>`;
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (entry.nodeId) {
+            const node = state.nodes.find((n) => n.id === entry.nodeId);
+            if (node) { selectItem('node', entry.nodeId, true); ensureNodeVisible(node); }
+          }
+        });
+        dom.diagRuntimeList.appendChild(item);
+      });
+    }
+  }
+
+  function loadSample(sample) {
+    try {
+      const normalized = S.normalizeDiagramJson(sample);
+      loadDiagram(null, normalized.title, normalized.nodes, normalized.edges, normalized.variables);
+      if (normalized.needsLayout) {
+        autoLayout(true);
+        state.history = [JSON.stringify({ variables: state.variables, nodes: state.nodes, edges: state.edges })];
+        state.historyIndex = 0;
+        updateHistoryButtons();
+      }
+      showToast(`Loaded "${normalized.title}" — press Trace to try!`);
+      if (isMobile()) closeSidebar();
+    } catch (err) {
+      D.recordRuntime('error', 'Sample', err.message || 'Failed to load sample');
+      showToast('Failed to load sample (see Diagnostics)');
+    }
+  }
+
+  function renderSamplesList() {
+    if (!dom.samplesList) return;
+    const samples = C.SAMPLES || [C.SIMPLE_EXAMPLE];
+    if (dom.samplesCount) dom.samplesCount.textContent = samples.length;
+    dom.samplesList.innerHTML = '';
+    samples.forEach((smp) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sample-card';
+      const tagClass = smp.tag === 'Debug' ? 'sample-tag tag-debug' : 'sample-tag';
+      btn.innerHTML = `
+        <div class="sample-head">
+          <span class="sample-title">${M.escapeHtml(smp.title)}</span>
+          <span class="${tagClass}">${M.escapeHtml(smp.tag || 'Sample')}</span>
+        </div>
+        <div class="sample-desc">${M.escapeHtml(smp.desc || '')}</div>`;
+      btn.addEventListener('click', () => loadSample(smp));
+      dom.samplesList.appendChild(btn);
     });
   }
 
@@ -1272,8 +1413,10 @@
       dom.importTextarea.value = '';
       showToast(`Imported "${parsed.title}" (${parsed.nodes.length} shapes)`);
     } catch (err) {
-      dom.importErr.textContent = err.message || 'Invalid JSON format.';
+      const msg = err.message || 'Invalid JSON format.';
+      dom.importErr.textContent = msg;
       dom.importErr.classList.remove('hidden');
+      D.recordRuntime('error', 'Import', msg);
     }
   }
 
@@ -1356,7 +1499,7 @@
     markUnsaved(false);
   }
 
-  /* Shape Palette (Flow + Logic & Solver), Tooltips, Swatches & Visual Syntax Table */
+  /* Shape Palette, Hover Tooltips, Swatches & Visual Syntax Table */
   function showShapeTooltip(def, rect) {
     if (isMobile()) return;
     const vis = G.resolveNodeVisuals(def.defaultFill);
@@ -1484,6 +1627,8 @@
       sidebar: $('left-sidebar'),
       paletteFlow: $('shape-palette-flow'),
       paletteLogic: $('shape-palette-logic'),
+      samplesList: $('samples-list'),
+      samplesCount: $('samples-count'),
       savedList: $('saved-list'),
       savedCount: $('saved-count'),
       canvasContainer: $('canvas-container'),
@@ -1514,6 +1659,12 @@
       exportDropdown: $('export-dropdown'),
       moreDropdown: $('more-dropdown'),
       menuGridLabel: $('menu-grid-label'),
+      btnDiag: $('btn-diag'),
+      diagPanel: $('diag-panel'),
+      diagChecksList: $('diag-checks-list'),
+      diagRuntimeList: $('diag-runtime-list'),
+      diagChecksCount: $('diag-checks-count'),
+      diagRuntimeCount: $('diag-runtime-count'),
       traceBar: $('trace-bar'),
       traceCrumbs: $('trace-breadcrumbs'),
       traceAutoStep: $('trace-auto-step'),
@@ -1610,6 +1761,7 @@
       dom.exportDropdown.classList.add('hidden');
       dom.moreDropdown.classList.add('hidden');
       dom.helpPopover.classList.add('hidden');
+      dom.diagPanel.classList.add('hidden');
     };
     $('btn-export-menu').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1665,10 +1817,10 @@
       ], []);
     });
     $('menu-example').addEventListener('click', () => {
-      loadDiagram(null, C.SIMPLE_EXAMPLE.title, C.SIMPLE_EXAMPLE.nodes, C.SIMPLE_EXAMPLE.edges);
+      $('tab-saved').click();
+      openSidebar();
     });
     $('btn-new-blank').addEventListener('click', () => { $('menu-new').click(); if (isMobile()) closeSidebar(); });
-    $('btn-load-example').addEventListener('click', () => { $('menu-example').click(); if (isMobile()) closeSidebar(); });
 
     dom.btnInstall.addEventListener('click', async () => {
       if (!deferredInstallPrompt) return;
@@ -1678,13 +1830,11 @@
       dom.btnInstall.classList.add('hidden');
     });
 
-    // Exports
+    // Exports & Mobile Overflow Mirror
     $('exp-png').addEventListener('click', () => { finishInlineEdit(); selectItem(null, null); X.exportPng(state, showToast); });
     $('exp-svg').addEventListener('click', () => X.exportSvg(state, showToast));
     $('exp-mmd').addEventListener('click', () => X.exportMmd(state, showToast));
     $('exp-json').addEventListener('click', () => X.exportJson(state, showToast));
-
-    // Mobile overflow menu bindings (Undo/Redo keep menu open; Exports mirror desktop)
     $('menu-undo').addEventListener('click', (e) => { e.stopPropagation(); undo(); });
     $('menu-redo').addEventListener('click', (e) => { e.stopPropagation(); redo(); });
     $('menu-exp-png').addEventListener('click', () => { finishInlineEdit(); selectItem(null, null); X.exportPng(state, showToast); });
@@ -1692,9 +1842,39 @@
     $('menu-exp-mmd').addEventListener('click', () => X.exportMmd(state, showToast));
     $('menu-exp-json').addEventListener('click', () => X.exportJson(state, showToast));
 
-    // Populate version badges
+    // Version Badges
     const ver = window.MermaidApp.VERSION || '';
     document.querySelectorAll('.app-version').forEach((el) => { el.textContent = ver; });
+
+    // Diagnostics Panel Bindings
+    dom.btnDiag.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const wasHidden = dom.diagPanel.classList.contains('hidden');
+      closeDropdowns();
+      if (wasHidden) {
+        refreshDiagnostics();
+        // Auto-focus Runtime tab if diagram is clean but runtime errors exist
+        if (state.diagAnalysis.issues.length === 0 && D.getRuntimeLog().length > 0) setDiagTab('runtime');
+        else setDiagTab('checks');
+        dom.diagPanel.classList.remove('hidden');
+      }
+    });
+    dom.diagPanel.addEventListener('click', (e) => e.stopPropagation());
+    $('btn-diag-close').addEventListener('click', () => dom.diagPanel.classList.add('hidden'));
+    $('diag-tab-checks').addEventListener('click', () => setDiagTab('checks'));
+    $('diag-tab-runtime').addEventListener('click', () => setDiagTab('runtime'));
+    $('btn-diag-clear').addEventListener('click', () => { D.clearRuntime(); showToast('Runtime log cleared'); });
+    $('btn-diag-copy').addEventListener('click', () => {
+      navigator.clipboard?.writeText(D.buildErrorReport(state, state.diagAnalysis));
+      showToast('Diagnostics report copied');
+    });
+
+    D.installGlobalCatchers();
+    D.onChange(() => {
+      renderDiagnosticsUi();
+      const latest = D.getRuntimeLog()[0];
+      if (latest && latest.level === 'error') showToast(`${latest.source}: ${latest.message.slice(0, 60)}`);
+    });
 
     // Trace controls
     $('btn-trace-close').addEventListener('click', stopTrace);
@@ -1734,11 +1914,10 @@
     });
     dom.inspNodeText.addEventListener('change', pushHistory);
 
-    // Node Solver Logic controls
     const ensureLogic = (n) => (n.logic = n.logic || {});
     dom.inspLogicTarget.addEventListener('input', () => {
       const n = state.nodes.find((x) => x.id === state.selected?.id);
-      if (!n) return; ensureLogic(n).target = dom.inspLogicTarget.value.trim(); markUnsaved(true);
+      if (!n) return; ensureLogic(n).target = dom.inspLogicTarget.value.trim(); markUnsaved(true); refreshDiagnostics(); renderNodes();
     });
     dom.inspLogicTarget.addEventListener('change', pushHistory);
     dom.inspLogicUnit.addEventListener('input', () => {
@@ -1750,7 +1929,7 @@
       const n = state.nodes.find((x) => x.id === state.selected?.id);
       if (!n) return; ensureLogic(n).expr = dom.inspLogicExpr.value.trim();
       updateExprStatus(dom.inspLogicExpr.value, $('insp-logic-expr-status'));
-      markUnsaved(true);
+      markUnsaved(true); refreshDiagnostics(); renderNodes();
     });
     dom.inspLogicExpr.addEventListener('change', pushHistory);
 
@@ -1761,7 +1940,7 @@
       const lg = ensureLogic(n);
       if (n.type === 'gate_and') lg.requires = list;
       else lg.anyOf = list;
-      markUnsaved(true);
+      markUnsaved(true); refreshDiagnostics(); renderNodes();
     });
     dom.inspLogicRequires.addEventListener('change', pushHistory);
 
@@ -1773,6 +1952,7 @@
       lg.inputs.push({ var: `x${lg.inputs.length + 1}`, label: `Value ${lg.inputs.length + 1}`, unit: '' });
       pushHistory();
       renderLogicInputsEditor(n);
+      renderAll();
     });
 
     dom.inspAutoMath.addEventListener('change', () => {
@@ -1871,7 +2051,7 @@
       if (!e) return;
       e.condition = dom.inspEdgeCond.value.trim();
       updateExprStatus(e.condition, $('insp-edge-cond-status'));
-      markUnsaved(true);
+      markUnsaved(true); refreshDiagnostics();
     });
     dom.inspEdgeCond.addEventListener('change', pushHistory);
 
@@ -1954,6 +2134,7 @@
     bindUI();
     initPwa();
     applyTheme(localStorage.getItem(C.THEME_KEY) === 'dark');
+    renderSamplesList();
     loadSavedList();
     loadDiagram(null, C.SIMPLE_EXAMPLE.title, C.SIMPLE_EXAMPLE.nodes, C.SIMPLE_EXAMPLE.edges);
   });

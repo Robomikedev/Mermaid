@@ -28,6 +28,7 @@
   <script defer src="./js/math.js"></script>
   <script defer src="./js/geometry.js"></script>
   <script defer src="./js/solver.js"></script>
+  <script defer src="./js/diagnostics.js"></script>
   <script defer src="./js/export.js"></script>
   <script defer src="./js/app.js"></script>
 </head>
@@ -132,7 +133,7 @@
             <button id="menu-grid" class="dropdown-item"><span>Snap to Grid</span><span id="menu-grid-label" class="dropdown-meta">On</span></button>
             <div class="dropdown-sep"></div>
             <button id="menu-new" class="dropdown-item"><span>New Blank Canvas</span></button>
-            <button id="menu-example" class="dropdown-item"><span>Load Simple Example</span></button>
+            <button id="menu-example" class="dropdown-item"><span>Browse Samples</span><span class="dropdown-meta">5</span></button>
             <button id="menu-install" class="dropdown-item hidden"><span>Install App (Offline)</span><span class="dropdown-meta">PWA</span></button>
             <div class="dropdown-sep"></div>
             <div class="dropdown-version"><span>Mermaid</span><span class="app-version"></span></div>
@@ -149,7 +150,7 @@
       <aside id="left-sidebar" class="sidebar">
         <div class="sidebar-tabs">
           <button id="tab-shapes" class="sidebar-tab active">Shapes</button>
-          <button id="tab-saved" class="sidebar-tab">Saved</button>
+          <button id="tab-saved" class="sidebar-tab">Library</button>
         </div>
 
         <div id="panel-shapes" class="sidebar-scroll">
@@ -160,10 +161,12 @@
         </div>
 
         <div id="panel-saved" class="sidebar-scroll hidden">
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            <button id="btn-new-blank" class="btn btn-full">+ New Blank</button>
-            <button id="btn-load-example" class="btn btn-butter btn-full">Load Example</button>
+          <button id="btn-new-blank" class="btn btn-full">+ New Blank Canvas</button>
+          <div class="saved-header">
+            <span>Interactive Samples</span>
+            <span id="samples-count" class="badge">5</span>
           </div>
+          <div id="samples-list" class="sample-list"></div>
           <div class="saved-header">
             <span>Browser Saves</span>
             <span id="saved-count" class="badge">0</span>
@@ -238,6 +241,7 @@
           <span id="zoom-level" class="zoom-readout">100%</span>
           <button id="btn-zoom-in" class="btn btn-icon btn-sm btn-ghost btn-mono" title="Zoom In">+</button>
           <button id="btn-zoom-fit" class="btn btn-sm btn-soft btn-mono" title="Fit to Screen">Fit</button>
+          <button id="btn-diag" class="btn btn-sm btn-ghost btn-mono diag-btn all-ok" title="Error Catcher & Diagram Diagnostics">✓</button>
           <button id="btn-help" class="btn btn-icon btn-sm btn-ghost btn-mono" title="Controls & Shortcuts">?</button>
         </div>
 
@@ -253,6 +257,23 @@
           <div class="help-ver"><span>Version</span><span class="app-version"></span></div>
         </div>
 
+        <!-- ERROR CATCHER & DIAGNOSTICS PANEL -->
+        <div id="diag-panel" class="diag-panel hidden">
+          <div class="diag-head">
+            <span class="inspector-title">Diagnostics &amp; Errors</span>
+            <button id="btn-diag-close" type="button" class="btn btn-icon btn-sm btn-ghost" title="Close">✕</button>
+          </div>
+          <div class="diag-tabs">
+            <button id="diag-tab-checks" type="button" class="diag-tab active">Diagram (<span id="diag-checks-count">0</span>)</button>
+            <button id="diag-tab-runtime" type="button" class="diag-tab">Runtime (<span id="diag-runtime-count">0</span>)</button>
+          </div>
+          <div id="diag-checks-list" class="diag-body"></div>
+          <div id="diag-runtime-list" class="diag-body hidden"></div>
+          <div class="diag-foot">
+            <button id="btn-diag-clear" type="button" class="btn btn-sm btn-soft">Clear Runtime</button>
+            <button id="btn-diag-copy" type="button" class="btn btn-sm">Copy Report</button>
+          </div>
+        </div>
         <!-- INTERACTIVE TRACE / SOLVER DOCK -->
         <div id="trace-bar" class="trace-bar hidden">
           <div class="trace-inner">

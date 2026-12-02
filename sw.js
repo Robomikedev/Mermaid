@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mermaid-app-v26.12.2.7';
+const CACHE_NAME = 'mermaid-app-v26.12.3.1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const APP_SHELL = [
   './js/math.js',
   './js/geometry.js',
   './js/solver.js',
+  './js/diagnostics.js',
   './js/export.js',
   './js/app.js',
   './icons/icon.svg',

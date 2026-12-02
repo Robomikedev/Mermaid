@@ -1,45 +1,55 @@
 window.MermaidApp = window.MermaidApp || {};
 
 (function () {
-  const BUILTIN_CONSTS = {
-    pi: Math.PI,
-    PI: Math.PI,
-    e: Math.E,
-    E: Math.E
-  };
-
+  const BUILTIN_CONSTS = { pi: Math.PI, PI: Math.PI, e: Math.E, E: Math.E };
   const DEG = Math.PI / 180;
+
+  function toNum(v, context = 'value') {
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) throw new Error(`Non-finite number in ${context}`);
+      return v;
+    }
+    if (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v))) return Number(v);
+    throw new Error(`Expected number for ${context}, got "${v}"`);
+  }
+
   const BUILTIN_FNS = {
-    sqrt: (x) => Math.sqrt(x),
-    cbrt: (x) => Math.cbrt(x),
-    abs: (x) => Math.abs(x),
-    sin: (x) => Math.sin(x),
-    cos: (x) => Math.cos(x),
-    tan: (x) => Math.tan(x),
-    asin: (x) => Math.asin(x),
-    acos: (x) => Math.acos(x),
-    atan: (x) => Math.atan(x),
-    sind: (x) => Math.sin(x * DEG),
-    cosd: (x) => Math.cos(x * DEG),
-    tand: (x) => Math.tan(x * DEG),
-    asind: (x) => Math.asin(x) / DEG,
-    acosd: (x) => Math.acos(x) / DEG,
-    atand: (x) => Math.atan(x) / DEG,
-    log: (x) => Math.log10(x),
-    log10: (x) => Math.log10(x),
-    ln: (x) => Math.log(x),
-    exp: (x) => Math.exp(x),
-    pow: (a, b) => Math.pow(a, b),
-    root: (n, x) => Math.pow(x, 1 / n),
-    frac: (a, b) => a / b,
-    min: (...xs) => Math.min(...xs),
-    max: (...xs) => Math.max(...xs),
-    round: (x, d = 0) => {
-      const f = Math.pow(10, d);
-      return Math.round(x * f) / f;
+    sqrt: (x) => { const n = toNum(x, 'sqrt()'); if (n < 0) throw new Error(`sqrt() of negative number (${n})`); return Math.sqrt(n); },
+    cbrt: (x) => Math.cbrt(toNum(x, 'cbrt()')),
+    abs: (x) => Math.abs(toNum(x, 'abs()')),
+    sin: (x) => Math.sin(toNum(x, 'sin()')),
+    cos: (x) => Math.cos(toNum(x, 'cos()')),
+    tan: (x) => Math.tan(toNum(x, 'tan()')),
+    asin: (x) => { const n = toNum(x, 'asin()'); if (n < -1 || n > 1) throw new Error(`asin() out of range [-1, 1] (${n})`); return Math.asin(n); },
+    acos: (x) => { const n = toNum(x, 'acos()'); if (n < -1 || n > 1) throw new Error(`acos() out of range [-1, 1] (${n})`); return Math.acos(n); },
+    atan: (x) => Math.atan(toNum(x, 'atan()')),
+    sind: (x) => Math.sin(toNum(x, 'sind()') * DEG),
+    cosd: (x) => Math.cos(toNum(x, 'cosd()') * DEG),
+    tand: (x) => Math.tan(toNum(x, 'tand()') * DEG),
+    asind: (x) => { const n = toNum(x, 'asind()'); if (n < -1 || n > 1) throw new Error(`asind() out of range [-1, 1] (${n})`); return Math.asin(n) / DEG; },
+    acosd: (x) => { const n = toNum(x, 'acosd()'); if (n < -1 || n > 1) throw new Error(`acosd() out of range [-1, 1] (${n})`); return Math.acos(n) / DEG; },
+    atand: (x) => Math.atan(toNum(x, 'atand()')) / DEG,
+    log: (x) => { const n = toNum(x, 'log()'); if (n <= 0) throw new Error(`log() requires positive input (${n})`); return Math.log10(n); },
+    log10: (x) => { const n = toNum(x, 'log10()'); if (n <= 0) throw new Error(`log10() requires positive input (${n})`); return Math.log10(n); },
+    ln: (x) => { const n = toNum(x, 'ln()'); if (n <= 0) throw new Error(`ln() requires positive input (${n})`); return Math.log(n); },
+    exp: (x) => Math.exp(toNum(x, 'exp()')),
+    pow: (a, b) => Math.pow(toNum(a, 'pow()'), toNum(b, 'pow()')),
+    root: (n, x) => {
+      const deg = toNum(n, 'root()'), val = toNum(x, 'root()');
+      if (deg === 0) throw new Error('root() degree cannot be 0');
+      if (val < 0 && deg % 2 === 0) throw new Error(`Even root of negative number (${val})`);
+      return val < 0 ? -Math.pow(-val, 1 / deg) : Math.pow(val, 1 / deg);
     },
-    floor: (x) => Math.floor(x),
-    ceil: (x) => Math.ceil(x)
+    frac: (a, b) => {
+      const num = toNum(a, 'frac()'), den = toNum(b, 'frac()');
+      if (den === 0) throw new Error('Division by zero in frac()');
+      return num / den;
+    },
+    min: (...xs) => Math.min(...xs.map((v) => toNum(v, 'min()'))),
+    max: (...xs) => Math.max(...xs.map((v) => toNum(v, 'max()'))),
+    round: (x, d = 0) => { const f = Math.pow(10, toNum(d, 'round()')); return Math.round(toNum(x, 'round()') * f) / f; },
+    floor: (x) => Math.floor(toNum(x, 'floor()')),
+    ceil: (x) => Math.ceil(toNum(x, 'ceil()'))
   };
 
   const PREDICATE_FNS = new Set(['has', 'any', 'missing']);
@@ -67,7 +77,6 @@ window.MermaidApp = window.MermaidApp || {};
       const ch = s[i];
       if (/\s/.test(ch)) { i++; continue; }
 
-      // Multi-char operators
       const two = s.slice(i, i + 2);
       if (['==', '!=', '<=', '>=', '&&', '||'].includes(two)) {
         tokens.push({ type: 'op', value: two });
@@ -75,7 +84,6 @@ window.MermaidApp = window.MermaidApp || {};
         continue;
       }
 
-      // Single-char operators & punctuation
       if ('+-*/^()<>,!'.includes(ch)) {
         tokens.push({ type: 'op', value: ch });
         i++;
@@ -87,7 +95,6 @@ window.MermaidApp = window.MermaidApp || {};
         continue;
       }
 
-      // Strings
       if (ch === '"' || ch === "'") {
         const quote = ch;
         let j = i + 1, str = '';
@@ -101,27 +108,22 @@ window.MermaidApp = window.MermaidApp || {};
         continue;
       }
 
-      // Numbers (supports 12, 0.5, .5, 1.2e-3)
       if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(s[i + 1] || ''))) {
         let j = i;
         while (j < s.length && /[0-9.]/.test(s[j])) j++;
         if (j < s.length && (s[j] === 'e' || s[j] === 'E')) {
           let k = j + 1;
           if (s[k] === '+' || s[k] === '-') k++;
-          if (/[0-9]/.test(s[k] || '')) {
-            j = k;
-            while (j < s.length && /[0-9]/.test(s[j])) j++;
-          }
+          if (/[0-9]/.test(s[k] || '')) { j = k; while (j < s.length && /[0-9]/.test(s[j])) j++; }
         }
         const raw = s.slice(i, j);
         const num = Number(raw);
-        if (Number.isNaN(num)) throw new Error(`Invalid number: ${raw}`);
+        if (Number.isNaN(num)) throw new Error(`Invalid number "${raw}"`);
         tokens.push({ type: 'num', value: num });
         i = j;
         continue;
       }
 
-      // Identifiers (allows Unicode Greek like φ, Δ, θ as well as ASCII A_1)
       if (/[A-Za-z_\u0370-\u03FF]/.test(ch)) {
         let j = i + 1;
         while (j < s.length && /[A-Za-z0-9_\u0370-\u03FF]/.test(s[j])) j++;
@@ -139,7 +141,6 @@ window.MermaidApp = window.MermaidApp || {};
 
       throw new Error(`Unexpected character "${ch}"`);
     }
-
     return tokens;
   }
 
@@ -169,41 +170,28 @@ window.MermaidApp = window.MermaidApp || {};
     }
 
     let tokens;
-    try {
-      tokens = tokenize(trimmed);
-    } catch (err) {
-      return { ok: false, error: err.message, missing: [] };
-    }
+    try { tokens = tokenize(trimmed); }
+    catch (err) { return { ok: false, error: err.message, missing: [] }; }
 
     let pos = 0;
     const missingSet = new Set();
     const peek = () => tokens[pos];
     const consume = () => tokens[pos++];
-
-    function matchOp(ops) {
+    const matchOp = (ops) => {
       const t = peek();
-      if (t && t.type === 'op' && ops.includes(t.value)) {
-        pos++;
-        return t.value;
-      }
+      if (t && t.type === 'op' && ops.includes(t.value)) { pos++; return t.value; }
       return null;
-    }
+    };
 
     function parseOr() {
       let left = parseAnd();
-      while (matchOp(['||'])) {
-        const right = parseAnd();
-        left = Boolean(left) || Boolean(right);
-      }
+      while (matchOp(['||'])) { const r = parseAnd(); left = Boolean(left) || Boolean(r); }
       return left;
     }
 
     function parseAnd() {
       let left = parseCompare();
-      while (matchOp(['&&'])) {
-        const right = parseCompare();
-        left = Boolean(left) && Boolean(right);
-      }
+      while (matchOp(['&&'])) { const r = parseCompare(); left = Boolean(left) && Boolean(r); }
       return left;
     }
 
@@ -229,10 +217,7 @@ window.MermaidApp = window.MermaidApp || {};
     function parseCompare() {
       let left = parseAdd();
       const op = matchOp(['==', '!=', '<', '<=', '>', '>=']);
-      if (op) {
-        const right = parseAdd();
-        return compareVals(left, right, op);
-      }
+      if (op) return compareVals(left, parseAdd(), op);
       return left;
     }
 
@@ -241,7 +226,8 @@ window.MermaidApp = window.MermaidApp || {};
       let op;
       while ((op = matchOp(['+', '-']))) {
         const right = parseMul();
-        left = op === '+' ? Number(left) + Number(right) : Number(left) - Number(right);
+        if (left === undefined || right === undefined) { left = undefined; continue; }
+        left = op === '+' ? toNum(left, 'addition') + toNum(right, 'addition') : toNum(left, 'subtraction') - toNum(right, 'subtraction');
       }
       return left;
     }
@@ -251,12 +237,13 @@ window.MermaidApp = window.MermaidApp || {};
       let op;
       while ((op = matchOp(['*', '/']))) {
         const right = parseUnary();
+        if (left === undefined || right === undefined) { left = undefined; continue; }
         if (op === '/') {
-          const denom = Number(right);
+          const denom = toNum(right, 'division');
           if (denom === 0) throw new Error('Division by zero');
-          left = Number(left) / denom;
+          left = toNum(left, 'division') / denom;
         } else {
-          left = Number(left) * Number(right);
+          left = toNum(left, 'multiplication') * toNum(right, 'multiplication');
         }
       }
       return left;
@@ -264,8 +251,8 @@ window.MermaidApp = window.MermaidApp || {};
 
     function parseUnary() {
       const op = matchOp(['-', '+', '!']);
-      if (op === '-') return -Number(parseUnary());
-      if (op === '+') return Number(parseUnary());
+      if (op === '-') { const v = parseUnary(); return v === undefined ? undefined : -toNum(v, 'negation'); }
+      if (op === '+') { const v = parseUnary(); return v === undefined ? undefined : toNum(v, 'unary +'); }
       if (op === '!') return !Boolean(parseUnary());
       return parsePower();
     }
@@ -274,7 +261,8 @@ window.MermaidApp = window.MermaidApp || {};
       const base = parsePrimary();
       if (matchOp(['^'])) {
         const exp = parseUnary();
-        return Math.pow(Number(base), Number(exp));
+        if (base === undefined || exp === undefined) return undefined;
+        return Math.pow(toNum(base, 'power'), toNum(exp, 'exponent'));
       }
       return base;
     }
@@ -283,10 +271,7 @@ window.MermaidApp = window.MermaidApp || {};
       const t = peek();
       if (!t) throw new Error('Unexpected end of expression');
 
-      if (t.type === 'num' || t.type === 'str' || t.type === 'bool') {
-        consume();
-        return t.value;
-      }
+      if (t.type === 'num' || t.type === 'str' || t.type === 'bool') { consume(); return t.value; }
 
       if (t.type === 'op' && t.value === '(') {
         consume();
@@ -299,17 +284,13 @@ window.MermaidApp = window.MermaidApp || {};
         consume();
         const name = t.value;
 
-        // Function call
         if (matchOp(['('])) {
-          // Predicate functions inspect raw variable names without throwing on missing
           if (PREDICATE_FNS.has(name)) {
             const names = [];
             if (!matchOp([')'])) {
               do {
                 const argTok = consume();
-                if (!argTok || (argTok.type !== 'id' && argTok.type !== 'str')) {
-                  throw new Error(`${name}() expects variable names`);
-                }
+                if (!argTok || (argTok.type !== 'id' && argTok.type !== 'str')) throw new Error(`${name}() expects variable names`);
                 names.push(argTok.value);
               } while (matchOp([',']));
               if (!matchOp([')'])) throw new Error(`Missing ")" after ${name}()`);
@@ -323,22 +304,15 @@ window.MermaidApp = window.MermaidApp || {};
           if (!fn) throw new Error(`Unknown function "${name}()"`);
           const args = [];
           if (!matchOp([')'])) {
-            do {
-              args.push(parseOr());
-            } while (matchOp([',']));
+            do { args.push(parseOr()); } while (matchOp([',']));
             if (!matchOp([')'])) throw new Error(`Missing ")" after ${name}()`);
           }
-          return fn(...args.map(Number));
+          if (args.some((a) => a === undefined)) return undefined;
+          return fn(...args);
         }
 
-        // Constants
         if (BUILTIN_CONSTS[name] !== undefined) return BUILTIN_CONSTS[name];
-
-        // Variable lookup
-        if (!isKnownValue(vars[name])) {
-          missingSet.add(name);
-          return undefined;
-        }
+        if (!isKnownValue(vars[name])) { missingSet.add(name); return undefined; }
         return vars[name];
       }
 
@@ -367,7 +341,7 @@ window.MermaidApp = window.MermaidApp || {};
     try {
       const vars = extractVariables(trimmed);
       const dummy = {};
-      vars.forEach((v) => { dummy[v] = 2; });
+      vars.forEach((v) => { dummy[v] = 0.5; });
       const res = evaluateExpression(trimmed, dummy);
       return { valid: res.ok || res.missing.length > 0, error: res.error, vars };
     } catch (err) {
@@ -386,9 +360,7 @@ window.MermaidApp = window.MermaidApp || {};
           }
           return t.value;
         }
-        if (t.type === 'op' && ['+', '-', '*', '/', '==', '!=', '<=', '>='].includes(t.value)) {
-          return ` ${t.value} `;
-        }
+        if (t.type === 'op' && ['+', '-', '*', '/', '==', '!=', '<=', '>='].includes(t.value)) return ` ${t.value} `;
         return String(t.value);
       }).join('').replace(/\s+/g, ' ').trim();
     } catch {
@@ -396,12 +368,10 @@ window.MermaidApp = window.MermaidApp || {};
     }
   }
 
-  /* Normalize & Validate AI or File-Imported Diagram JSON */
   function normalizeDiagramJson(rawTextOrObj) {
     let data = rawTextOrObj;
     if (typeof rawTextOrObj === 'string') {
       let cleaned = rawTextOrObj.trim();
-      // Strip optional markdown ```json ... ``` fences if pasted directly from AI chat
       cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
       data = JSON.parse(cleaned);
     }
@@ -421,11 +391,10 @@ window.MermaidApp = window.MermaidApp || {};
       seenNodeIds.add(id);
       const type = validTypes.has(raw.type) ? raw.type : 'rect';
       const def = defs.find((d) => d.type === type) || defs[1];
-
       const hasCoords = typeof raw.x === 'number' && typeof raw.y === 'number';
       if (!hasCoords) needsLayout = true;
 
-      let logic = undefined;
+      let logic;
       if (raw.logic && typeof raw.logic === 'object') {
         logic = {};
         if (Array.isArray(raw.logic.inputs)) {
@@ -438,20 +407,15 @@ window.MermaidApp = window.MermaidApp || {};
               choices: Array.isArray(inp.choices) ? inp.choices.map(String) : []
             }));
         }
-        if (Array.isArray(raw.logic.requires)) {
-          logic.requires = raw.logic.requires.map((s) => String(s).trim()).filter(Boolean);
-        }
-        if (Array.isArray(raw.logic.anyOf)) {
-          logic.anyOf = raw.logic.anyOf.map((s) => String(s).trim()).filter(Boolean);
-        }
+        if (Array.isArray(raw.logic.requires)) logic.requires = raw.logic.requires.map((s) => String(s).trim()).filter(Boolean);
+        if (Array.isArray(raw.logic.anyOf)) logic.anyOf = raw.logic.anyOf.map((s) => String(s).trim()).filter(Boolean);
         if (raw.logic.target) logic.target = String(raw.logic.target).trim();
         if (raw.logic.expr) logic.expr = String(raw.logic.expr).trim();
         if (raw.logic.unit) logic.unit = String(raw.logic.unit).trim();
       }
 
       return {
-        id,
-        type,
+        id, type,
         x: hasCoords ? raw.x : 0,
         y: hasCoords ? raw.y : 0,
         w: typeof raw.w === 'number' ? raw.w : def.defaultW,
@@ -486,24 +450,15 @@ window.MermaidApp = window.MermaidApp || {};
         };
       });
 
-    const variables = (data.variables && typeof data.variables === 'object') ? data.variables : {};
-
     return {
       title: String(data.title || 'Imported Flowchart').trim(),
-      variables,
-      nodes,
-      edges,
-      needsLayout
+      variables: (data.variables && typeof data.variables === 'object') ? data.variables : {},
+      nodes, edges, needsLayout
     };
   }
 
   window.MermaidApp.Solver = {
-    isKnownValue,
-    formatNumber,
-    extractVariables,
-    evaluateExpression,
-    validateSyntax,
-    buildSubstitutionString,
-    normalizeDiagramJson
+    isKnownValue, formatNumber, extractVariables,
+    evaluateExpression, validateSyntax, buildSubstitutionString, normalizeDiagramJson
   };
 })();

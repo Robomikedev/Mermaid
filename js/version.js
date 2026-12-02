@@ -1,2 +1,2 @@
 window.MermaidApp = window.MermaidApp || {};
-window.MermaidApp.VERSION = 'v26.12.3.1';
+window.MermaidApp.VERSION = 'v26.12.3.2';

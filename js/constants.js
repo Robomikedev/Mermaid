@@ -4,9 +4,9 @@ window.MermaidApp = window.MermaidApp || {};
   const SAMPLES = [
     {
       id: 'sample-simple',
-      tag: 'Basic',
-      title: 'Simple Flowchart',
-      desc: 'Start, yes/no decision, and two outcomes.',
+      tag: 'Flow',
+      title: 'Basic Flow',
+      desc: 'Start, Decision, and Process shapes.',
       autoLayout: false,
       nodes: [
         { id: 'n1', type: 'stadium', x: 250, y: 40, w: 170, h: 52, text: 'Start', fill: '#EDE9FE', dashed: false, fontSize: 14, autoMath: true },
@@ -21,173 +21,107 @@ window.MermaidApp = window.MermaidApp || {};
       ]
     },
     {
-      id: 'sample-ohms-law',
-      tag: 'Fallback',
-      title: "Ohm's Law Multi-Path Solver",
-      desc: 'Asks for I & R; if missing, falls back to Power formulas.',
+      id: 'sample-input-formula',
+      tag: 'Calc',
+      title: 'Input + Formula',
+      desc: 'Ask for 2 numbers and compute a formula.',
       autoLayout: true,
-      variables: {
-        I: { label: 'Current', unit: 'A' },
-        R: { label: 'Resistance', unit: 'Ω' },
-        P: { label: 'Power', unit: 'W' },
-        V: { label: 'Voltage', unit: 'V' }
-      },
       nodes: [
-        { id: 'o1', type: 'note', text: '**Goal: Find Voltage (V)**\nTries V = I·R first, then Power fallbacks if a value is missing.' },
-        { id: 'o2', type: 'parallelogram', text: 'Enter Current (I) & Resistance (R)', logic: {
+        { id: 'f1', type: 'parallelogram', text: 'Enter a & b', logic: {
           inputs: [
-            { var: 'I', label: 'Current', unit: 'A' },
-            { var: 'R', label: 'Resistance', unit: 'Ω' }
+            { var: 'a', label: 'Number a' },
+            { var: 'b', label: 'Number b' }
           ]
         }},
-        { id: 'o3', type: 'gate_and', text: 'Have I & R?', logic: { requires: ['I', 'R'] } },
-        { id: 'o4', type: 'formula', text: 'V = I * R', logic: { target: 'V', expr: 'I * R', unit: 'V' } },
-        { id: 'o5', type: 'parallelogram', text: 'Missing I or R.\nEnter Power (P) if known', logic: {
-          inputs: [{ var: 'P', label: 'Power', unit: 'W' }]
+        { id: 'f2', type: 'formula', text: 'c = a + b', logic: { target: 'c', expr: 'a + b' } },
+        { id: 'f3', type: 'stadium', text: 'Done', fill: '#D1FAE5' }
+      ],
+      edges: [
+        { from: 'f1', to: 'f2', kind: 'flow' },
+        { from: 'f2', to: 'f3', kind: 'flow' }
+      ]
+    },
+    {
+      id: 'sample-and-gate',
+      tag: 'AND',
+      title: 'AND Gate + Fallback',
+      desc: 'Computes if both inputs exist; otherwise takes Fallback.',
+      autoLayout: true,
+      nodes: [
+        { id: 'a1', type: 'parallelogram', text: 'Enter d & t', logic: {
+          inputs: [
+            { var: 'd', label: 'Distance', unit: 'm' },
+            { var: 't', label: 'Time', unit: 's' }
+          ]
         }},
-        { id: 'o6', type: 'gate_and', text: 'Have P & I?', logic: { requires: ['P', 'I'] } },
-        { id: 'o7', type: 'formula', text: 'V = P / I', logic: { target: 'V', expr: 'P / I', unit: 'V' } },
-        { id: 'o8', type: 'gate_and', text: 'Have P & R?', logic: { requires: ['P', 'R'] } },
-        { id: 'o9', type: 'formula', text: 'V = sqrt(P * R)', logic: { target: 'V', expr: 'sqrt(P * R)', unit: 'V' } },
-        { id: 'o10', type: 'stadium', text: 'Voltage Solved!', fill: '#D1FAE5' },
-        { id: 'o11', type: 'stadium', text: 'Insufficient Data\nNeed any 2 of {I, R, P}', fill: '#FEE2E2' }
+        { id: 'a2', type: 'gate_and', text: 'Have d & t?', logic: { requires: ['d', 't'] } },
+        { id: 'a3', type: 'formula', text: 'v = d / t', logic: { target: 'v', expr: 'd / t', unit: 'm/s' } },
+        { id: 'a4', type: 'note', text: 'Missing value.\nTry another formula.', fill: '#FFEDD5' }
+      ],
+      edges: [
+        { from: 'a1', to: 'a2', kind: 'flow' },
+        { from: 'a2', to: 'a3', label: 'Yes', kind: 'yes' },
+        { from: 'a2', to: 'a4', label: 'Missing', kind: 'fallback' }
+      ]
+    },
+    {
+      id: 'sample-or-gate',
+      tag: 'OR',
+      title: 'OR Gate',
+      desc: 'Passes if at least one input is provided.',
+      autoLayout: true,
+      nodes: [
+        { id: 'o1', type: 'parallelogram', text: 'Enter Email or Phone', logic: {
+          inputs: [
+            { var: 'email', label: 'Email' },
+            { var: 'phone', label: 'Phone' }
+          ]
+        }},
+        { id: 'o2', type: 'gate_or', text: 'Have either?', logic: { anyOf: ['email', 'phone'] } },
+        { id: 'o3', type: 'stadium', text: 'Contact Saved', fill: '#D1FAE5' },
+        { id: 'o4', type: 'stadium', text: 'Need at least one', fill: '#FEE2E2' }
       ],
       edges: [
         { from: 'o1', to: 'o2', kind: 'flow' },
-        { from: 'o2', to: 'o3', kind: 'flow' },
-        { from: 'o3', to: 'o4', label: 'Yes', kind: 'yes' },
-        { from: 'o3', to: 'o5', label: 'Missing', kind: 'no' },
-        { from: 'o5', to: 'o6', kind: 'flow' },
-        { from: 'o6', to: 'o7', label: 'Yes', kind: 'yes' },
-        { from: 'o6', to: 'o8', label: 'Try P & R', kind: 'fallback' },
-        { from: 'o8', to: 'o9', label: 'Yes', kind: 'yes' },
-        { from: 'o8', to: 'o11', label: 'Missing', kind: 'no' },
-        { from: 'o4', to: 'o10', kind: 'flow' },
-        { from: 'o7', to: 'o10', kind: 'flow' },
-        { from: 'o9', to: 'o10', kind: 'flow' }
+        { from: 'o2', to: 'o3', label: 'Yes', kind: 'yes' },
+        { from: 'o2', to: 'o4', label: 'None', kind: 'no' }
       ]
     },
     {
-      id: 'sample-quadratic',
-      tag: 'Math',
-      title: 'Quadratic Equation Solver',
-      desc: 'Discriminant branching, linear fallback (a = 0) & roots.',
-      autoLayout: true,
-      variables: {
-        a: { label: 'Coeff a' }, b: { label: 'Coeff b' }, c: { label: 'Coeff c' },
-        D: { label: 'Discriminant' }, x: { label: 'Root x' }, x1: { label: 'Root 1' }, x2: { label: 'Root 2' }
-      },
-      nodes: [
-        { id: 'q1', type: 'note', text: '**Solve** ax^2 + bx + c = 0\nChecks a = 0 first, then branches by \\Delta = b^2 - 4ac' },
-        { id: 'q2', type: 'parallelogram', text: 'Enter a, b, c', logic: {
-          inputs: [
-            { var: 'a', label: 'Coefficient a' },
-            { var: 'b', label: 'Coefficient b' },
-            { var: 'c', label: 'Coefficient c' }
-          ]
-        }},
-        { id: 'q3', type: 'gate_and', text: 'Have a, b, c?', logic: { requires: ['a', 'b', 'c'] } },
-        { id: 'q4', type: 'diamond', text: 'Is a = 0?' },
-        { id: 'q5', type: 'formula', text: 'Linear Root\nx = -c / b', logic: { target: 'x', expr: '-c / b' } },
-        { id: 'q6', type: 'formula', text: '\\Delta = b^2 - 4ac', logic: { target: 'D', expr: 'b^2 - 4*a*c' } },
-        { id: 'q7', type: 'diamond', text: 'Sign of \\Delta?' },
-        { id: 'q8', type: 'formula', text: 'x_1 = (-b + sqrt(\\Delta)) / (2a)', logic: { target: 'x1', expr: '(-b + sqrt(D)) / (2*a)' } },
-        { id: 'q9', type: 'formula', text: 'x_2 = (-b - sqrt(\\Delta)) / (2a)', logic: { target: 'x2', expr: '(-b - sqrt(D)) / (2*a)' } },
-        { id: 'q10', type: 'formula', text: 'Repeated Root\nx = -b / (2a)', logic: { target: 'x', expr: '-b / (2*a)' } },
-        { id: 'q11', type: 'stadium', text: 'Complex Roots\n(\\Delta < 0, no real roots)', fill: '#FCE7F3' },
-        { id: 'q12', type: 'stadium', text: 'Real Solution Found', fill: '#D1FAE5' },
-        { id: 'q13', type: 'stadium', text: 'Missing Coefficients', fill: '#FEE2E2' }
-      ],
-      edges: [
-        { from: 'q1', to: 'q2', kind: 'flow' },
-        { from: 'q2', to: 'q3', kind: 'flow' },
-        { from: 'q3', to: 'q4', label: 'Yes', kind: 'yes' },
-        { from: 'q3', to: 'q13', label: 'Missing', kind: 'no' },
-        { from: 'q4', to: 'q5', label: 'a = 0', kind: 'fallback', condition: 'a == 0' },
-        { from: 'q4', to: 'q6', label: 'a != 0', kind: 'yes', condition: 'else' },
-        { from: 'q5', to: 'q12', kind: 'flow' },
-        { from: 'q6', to: 'q7', kind: 'flow' },
-        { from: 'q7', to: 'q8', label: '\\Delta > 0', kind: 'yes', condition: 'D > 0' },
-        { from: 'q8', to: 'q9', kind: 'flow' },
-        { from: 'q9', to: 'q12', kind: 'flow' },
-        { from: 'q7', to: 'q10', label: '\\Delta = 0', kind: 'flow', condition: 'D == 0' },
-        { from: 'q10', to: 'q12', kind: 'flow' },
-        { from: 'q7', to: 'q11', label: '\\Delta < 0', kind: 'no', condition: 'else' }
-      ]
-    },
-    {
-      id: 'sample-order',
-      tag: 'Choices',
-      title: 'Order Total & Shipping',
-      desc: 'Multiple-choice selector, bulk discount & shipping math.',
-      autoLayout: true,
-      variables: {
-        price: { label: 'Unit Price', unit: '$' },
-        qty: { label: 'Quantity', unit: 'pcs' },
-        ship: { label: 'Shipping' },
-        subtotal: { label: 'Subtotal', unit: '$' },
-        net: { label: 'After Discount', unit: '$' },
-        total: { label: 'Final Total', unit: '$' }
-      },
-      nodes: [
-        { id: 'c1', type: 'parallelogram', text: 'Enter Order Details', logic: {
-          inputs: [
-            { var: 'price', label: 'Unit Price', unit: '$' },
-            { var: 'qty', label: 'Quantity', unit: 'pcs' },
-            { var: 'ship', label: 'Shipping', choices: ['Standard', 'Express', 'Pickup'] }
-          ]
-        }},
-        { id: 'c2', type: 'gate_and', text: 'Have Price & Qty?', logic: { requires: ['price', 'qty'] } },
-        { id: 'c3', type: 'formula', text: 'subtotal = price * qty', logic: { target: 'subtotal', expr: 'price * qty', unit: '$' } },
-        { id: 'c4', type: 'diamond', text: 'Subtotal >= $100?' },
-        { id: 'c5', type: 'formula', text: '10% Bulk Discount\nnet = subtotal * 0.9', logic: { target: 'net', expr: 'subtotal * 0.9', unit: '$' } },
-        { id: 'c6', type: 'formula', text: 'Regular Price\nnet = subtotal', logic: { target: 'net', expr: 'subtotal', unit: '$' } },
-        { id: 'c7', type: 'diamond', text: 'Shipping Method?' },
-        { id: 'c8', type: 'formula', text: 'Express (+$15)\ntotal = net + 15', logic: { target: 'total', expr: 'net + 15', unit: '$' } },
-        { id: 'c9', type: 'formula', text: 'Standard (+$5)\ntotal = net + 5', logic: { target: 'total', expr: 'net + 5', unit: '$' } },
-        { id: 'c10', type: 'formula', text: 'Free Pickup\ntotal = net', logic: { target: 'total', expr: 'net', unit: '$' } },
-        { id: 'c11', type: 'stadium', text: 'Checkout Ready', fill: '#D1FAE5' },
-        { id: 'c12', type: 'stadium', text: 'Enter Price & Qty First', fill: '#FEE2E2' }
-      ],
-      edges: [
-        { from: 'c1', to: 'c2', kind: 'flow' },
-        { from: 'c2', to: 'c3', label: 'Yes', kind: 'yes' },
-        { from: 'c2', to: 'c12', label: 'Missing', kind: 'no' },
-        { from: 'c3', to: 'c4', kind: 'flow' },
-        { from: 'c4', to: 'c5', label: '>= $100', kind: 'yes', condition: 'subtotal >= 100' },
-        { from: 'c4', to: 'c6', label: '< $100', kind: 'no', condition: 'else' },
-        { from: 'c5', to: 'c7', kind: 'flow' },
-        { from: 'c6', to: 'c7', kind: 'flow' },
-        { from: 'c7', to: 'c8', label: 'Express', kind: 'flow', condition: 'ship == "Express"' },
-        { from: 'c7', to: 'c9', label: 'Standard', kind: 'flow', condition: 'ship == "Standard"' },
-        { from: 'c7', to: 'c10', label: 'Pickup', kind: 'yes', condition: 'else' },
-        { from: 'c8', to: 'c11', kind: 'flow' },
-        { from: 'c9', to: 'c11', kind: 'flow' },
-        { from: 'c10', to: 'c11', kind: 'flow' }
-      ]
-    },
-    {
-      id: 'sample-diagnostics',
-      tag: 'Debug',
-      title: 'Error Catcher Sandbox',
-      desc: 'Intentional syntax, missing-var & routing errors to test diagnostics.',
+      id: 'sample-decision',
+      tag: 'If/Else',
+      title: 'Auto Decision',
+      desc: 'Decision diamond auto-branches by condition.',
       autoLayout: true,
       nodes: [
-        { id: 'd1', type: 'parallelogram', text: 'Enter x & y', logic: {
-          inputs: [
-            { var: 'x', label: 'Value x' },
-            { var: 'y', label: 'Value y' }
-          ]
+        { id: 'd1', type: 'parallelogram', text: 'Enter Score', logic: {
+          inputs: [{ var: 'score', label: 'Score', unit: '%' }]
         }},
-        { id: 'd2', type: 'gate_and', text: 'Check x & y', logic: { requires: ['x', 'y'] } },
-        { id: 'd3', type: 'formula', text: 'Broken Syntax\nz = x / * y', logic: { target: 'z', expr: 'x / * y' } },
-        { id: 'd4', type: 'formula', text: 'Undeclared Var\nw = x + mysteryVar', logic: { target: 'w', expr: 'x + mysteryVar' } },
-        { id: 'd5', type: 'rect', text: 'Orphan Unreachable Box', fill: '#FEE2E2' }
+        { id: 'd2', type: 'diamond', text: 'score >= 75?' },
+        { id: 'd3', type: 'stadium', text: 'Pass', fill: '#D1FAE5' },
+        { id: 'd4', type: 'stadium', text: 'Retry', fill: '#FEE2E2' }
       ],
       edges: [
         { from: 'd1', to: 'd2', kind: 'flow' },
-        { from: 'd2', to: 'd3', label: 'Yes', kind: 'yes' },
-        { from: 'd3', to: 'd4', label: 'Bad cond', kind: 'flow', condition: 'x ====' }
+        { from: 'd2', to: 'd3', label: '>= 75', kind: 'yes', condition: 'score >= 75' },
+        { from: 'd2', to: 'd4', label: '< 75', kind: 'no', condition: 'else' }
+      ]
+    },
+    {
+      id: 'sample-debug',
+      tag: 'Debug',
+      title: 'Error Catcher',
+      desc: '1 broken formula + 1 orphan box to test Diagnostics.',
+      autoLayout: true,
+      nodes: [
+        { id: 'e1', type: 'parallelogram', text: 'Enter x', logic: {
+          inputs: [{ var: 'x', label: 'Value x' }]
+        }},
+        { id: 'e2', type: 'formula', text: 'y = x / * 2', logic: { target: 'y', expr: 'x / * 2' } },
+        { id: 'e3', type: 'rect', text: 'Unconnected Box', fill: '#FEE2E2' }
+      ],
+      edges: [
+        { from: 'e1', to: 'e2', kind: 'flow' }
       ]
     }
   ];
@@ -200,7 +134,7 @@ window.MermaidApp = window.MermaidApp || {};
       {
         type: 'stadium', group: 'flow', name: 'Start / End', shortMeaning: 'Terminator',
         fullDesc: 'Marks the starting goal, trigger, or final answer/endpoint of a workflow.',
-        example: 'e.g. "Find Voltage", "Done"',
+        example: 'e.g. "Start", "Done"',
         defaultW: 168, defaultH: 52, defaultFill: '#EDE9FE', defaultText: 'Start'
       },
       {
@@ -212,13 +146,13 @@ window.MermaidApp = window.MermaidApp || {};
       {
         type: 'diamond', group: 'flow', name: 'Decision', shortMeaning: 'Branch / Condition',
         fullDesc: 'Evaluates a condition or asks a branching question. Supports automatic edge conditions.',
-        example: 'e.g. "Subtotal >= 100?", "x > 0?"',
+        example: 'e.g. "score >= 75?", "x > 0?"',
         defaultW: 168, defaultH: 96, defaultFill: '#FEF3C7', defaultText: 'Condition?'
       },
       {
         type: 'parallelogram', group: 'flow', name: 'Input / Ask', shortMeaning: 'Prompt for values',
         fullDesc: 'Prompts the user for known values (or marks them as missing) during interactive Solve/Trace.',
-        example: 'e.g. "Enter I and R", "Read CSV"',
+        example: 'e.g. "Enter a & b", "Read CSV"',
         defaultW: 188, defaultH: 60, defaultFill: '#DBEAFE', defaultText: 'Input / Ask'
       },
       {
@@ -242,13 +176,13 @@ window.MermaidApp = window.MermaidApp || {};
       {
         type: 'formula', group: 'logic', name: 'Formula / Compute', shortMeaning: 'Evaluate equation',
         fullDesc: 'Computes an output variable from an expression using known values, shows substitution, and stores the result.',
-        example: 'e.g. "y = a / b", "V = I * R"',
+        example: 'e.g. "c = a + b", "v = d / t"',
         defaultW: 204, defaultH: 68, defaultFill: '#D1FAE5', defaultText: 'y = a / b'
       },
       {
         type: 'gate_and', group: 'logic', name: 'AND Gate', shortMeaning: 'Requires ALL inputs',
         fullDesc: 'Passes (Yes) only if ALL required variables are known; otherwise takes the Missing/No fallback branch.',
-        example: 'e.g. "Have I & R?"',
+        example: 'e.g. "Have d & t?"',
         defaultW: 172, defaultH: 68, defaultFill: '#FEF3C7', defaultText: 'Have A & B?'
       },
       {
